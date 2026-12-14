@@ -14,6 +14,11 @@ import androidx.media3.session.MediaSessionService
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Playback : MediaSessionService() {
+    companion object {
+        var running = false
+            private set
+    }
+
     private lateinit var queue: Queue
     private lateinit var cache: SimpleCache
     private lateinit var session: MediaSession
@@ -56,9 +61,11 @@ class Playback : MediaSessionService() {
         })
         queue=Queue(player,options)
         session = MediaSession.Builder(this, player).setCallback(queue).build()
+        running = true
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
     override fun onDestroy() {
+        running = false
         options.unregisterOnSharedPreferenceChangeListener(changes)
         work.cancel()
         session.player.release()

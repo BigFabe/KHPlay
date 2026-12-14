@@ -1,6 +1,5 @@
 package de.khplay
 
-import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -28,29 +27,33 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.*
-import androidx.media3.session.MediaController
-import androidx.media3.session.SessionToken
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
+        val report = (application as KHPlayApp).takeStartupReport()
+        if (report != null) {
+            showStartupReport(report) { startLibrary(recovering = true) }
+        } else startLibrary(recovering = false)
+    }
+
+    private fun startLibrary(recovering: Boolean) {
         enableEdgeToEdge(statusBarStyle=androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
-        val future=MediaController.Builder(this, SessionToken(this,ComponentName(this,Playback::class.java))).buildAsync()
         val picks=readPicks(this)
         setContent {
-            var player by remember { mutableStateOf<MediaController?>(null) }
-            DisposableEffect(Unit) {
-                future.addListener({ player=future.get() }, mainExecutorCompat())
-                onDispose { MediaController.releaseFuture(future) }
+            val connection = remember { PlayerConnection(this) }
+            DisposableEffect(connection) {
+                if (Playback.running) connection.connect()
+                onDispose { connection.release() }
             }
-            AppLanguage { World { scene -> player?.let { Library(it,picks,scene) } } }
+            AppLanguage { World { scene -> Library(connection,picks,scene,recovering) } }
         }
     }
-    private fun mainExecutorCompat() = androidx.core.content.ContextCompat.getMainExecutor(this)
 }
 
-@Composable fun Library(player:MediaController,picks:Map<Album,List<Song>>,scene:Scene) {
+@Composable fun Library(connection:PlayerConnection,picks:Map<Album,List<Song>>,scene:Scene,recovering:Boolean) {
+    val player=connection.player
     val context=LocalContext.current
     val resources=LocalResources.current
     val prefs=remember { context.getSharedPreferences("hearts",0) }
@@ -69,22 +72,27 @@ class MainActivity : ComponentActivity() {
         val listener=object : Player.Listener {
             override fun onEvents(player:Player,events:Player.Events) { revision++ }
         }
-        player.addListener(listener)
-        onDispose { player.removeListener(listener) }
+        player?.addListener(listener)
+        onDispose { player?.removeListener(listener) }
     }
-    val current=remember(revision) { player.currentMediaItem?.mediaId?.let { Song.decode(it) } }
-    val active=player.playWhenReady && player.playbackState!=Player.STATE_ENDED && player.playerError==null
+    val current=remember(player,revision) { player?.currentMediaItem?.mediaId?.let { Song.decode(it) } }
+    val active=player!=null && player.playWhenReady && player.playbackState!=Player.STATE_ENDED && player.playerError==null
     fun play(songs:List<Song>,index:Int=0) {
-        player.setMediaItems(songs.map { it.item(options.getBoolean(MP3,false)) },index,0)
-        player.prepare()
-        player.play()
+        connection.connect { controller ->
+            controller.setMediaItems(songs.map { it.item(options.getBoolean(MP3,false)) },index,0)
+            controller.prepare()
+            controller.play()
+        }
     }
+    var preferredShuffle by remember { mutableStateOf(options.getBoolean(SHUFFLE,false)) }
+    val shuffled=player?.shuffleModeEnabled ?: preferredShuffle
     fun start(songs:List<Song>) {
-        val index=automaticStart(songs,options.getInt(MIN_SECONDS,0),player.shuffleModeEnabled)
+        val index=automaticStart(songs,options.getInt(MIN_SECONDS,0),shuffled)
         if(index==null) android.widget.Toast.makeText(context,resources.getString(R.string.all_short),android.widget.Toast.LENGTH_LONG).show()
         else play(songs,index)
     }
     fun toggle() {
+        if(player==null) return
         if(active) player.pause() else {
             if(player.playbackState==Player.STATE_ENDED) player.seekToDefaultPosition(0)
             if(player.playbackState==Player.STATE_IDLE) player.prepare()
@@ -105,7 +113,7 @@ class MainActivity : ComponentActivity() {
     var submitted by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Album>?>(null) }
     val albums=remember { mutableStateMapOf<String,AlbumDetails>() }
-    val discovery=remember { Discovery(context) }
+    val discovery=remember { Discovery(context,recovering) }
     val homeState=rememberLazyListState()
     val searchState=rememberLazyListState()
     var accountPage by remember { mutableStateOf<String?>(null) }
@@ -172,8 +180,9 @@ class MainActivity : ComponentActivity() {
         expanded=false
     }
     fun shuffle() {
-        player.shuffleModeEnabled = !player.shuffleModeEnabled
-        options.edit().putBoolean(SHUFFLE,player.shuffleModeEnabled).apply()
+        preferredShuffle = !shuffled
+        options.edit().putBoolean(SHUFFLE,preferredShuffle).apply()
+        player?.shuffleModeEnabled = preferredShuffle
     }
     BackHandler(showRecent || discovery.detail!=null || expanded || accountPage!=null || album!=null || tab!=0) {
         when { expanded -> expanded=false; accountPage!=null -> accountPage=null; album!=null -> backAlbum(); showRecent -> showRecent=false; discovery.detail!=null -> discovery.detail=null; else -> tab=0 }
@@ -186,7 +195,7 @@ class MainActivity : ComponentActivity() {
                 screen!=null -> key(screen) {
                     val selected=screen.album
                     AlbumPage(screen,albums[selected.url],picks[selected].orEmpty(),current,active,
-                        liked(selected),changing||checking,player.shuffleModeEnabled,
+                        liked(selected),changing||checking,shuffled,
                         ::backAlbum,{favorite(selected)},::shuffle,::toggle,::play,::start,::openAlbum,
                         { albums[selected.url]=it },{ albums.remove(selected.url) })
                 }
@@ -304,7 +313,7 @@ class MainActivity : ComponentActivity() {
                 Column(Modifier.statusBarsPadding().background(bg)) { FeedLoader(discovery) }
             }
         }
-        if(current!=null && accountPage==null) {
+        if(player!=null && current!=null && accountPage==null) {
             Row(Modifier.padding(horizontal=10.dp,vertical=4.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
                 .background(panel).clickable { expanded=true }.padding(9.dp),verticalAlignment=Alignment.CenterVertically) {
                 Cover(current.album,Modifier.size(48.dp).clickable { openAlbum(current.album) })
@@ -330,7 +339,7 @@ class MainActivity : ComponentActivity() {
         }
     }
     AnimatedVisibility(expanded && current!=null,enter=slideInVertically { it },exit=slideOutVertically { it }) {
-        if(current!=null) FullPlayer(current,player,active,liked(current.album),changing || checking,::toggle,{favorite(current.album)},{expanded=false},
+        if(player!=null && current!=null) FullPlayer(current,player,active,liked(current.album),changing || checking,::toggle,{favorite(current.album)},{expanded=false},
             player.shuffleModeEnabled,::shuffle,{openAlbum(current.album)})
     }
     // Keep background account requests out of the full-screen layout.

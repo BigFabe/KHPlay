@@ -90,4 +90,7 @@
     <string name="clear_history">Hörverlauf löschen</string>
     <string name="clear_hint">Alle zuletzt gehörten Titel auf diesem Gerät entfernen?</string>
     <string name="clear">Löschen</string>
+    <string name="startup_error">KHPlay wurde beim Start beendet</string>
+    <string name="startup_info">Die Fehlerdetails unten bleiben auf deinem Gerät. Du kannst sie kopieren oder einen Screenshot machen. Beim Fortfahren laden die Online-Listen erst auf Anfrage.</string>
+    <string name="startup_continue">Ohne automatisches Laden starten</string>
 </resources>

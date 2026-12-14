@@ -78,7 +78,13 @@ fun Landscape(scene: Scene) {
         val resources = LocalResources.current
         val sheet by produceState<AnimationSheet?>(null, phase) {
             value = withContext(Dispatchers.IO) {
-                resources.assets.loadSheet(resources.getResourceEntryName(phase.art))
+                // A missing or unreadable animation should leave the still landscape visible.
+                try {
+                    resources.assets.loadSheet(phase.name.lowercase())
+                } catch (e: Exception) {
+                    android.util.Log.w("KHPlay", "Landscape animation unavailable", e)
+                    null
+                }
             }
         }
         // One transform for the background and every cel keeps the pixels aligned.

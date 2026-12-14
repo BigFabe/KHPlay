@@ -33,7 +33,7 @@ fun parseFeed(doc: Document, feed: Feed): List<Album> {
 }
 
 @Stable
-class Discovery(context: Context) {
+class Discovery(context: Context, private val recovering: Boolean) {
     private val cache = context.getSharedPreferences("discovery", Context.MODE_PRIVATE)
     val entries = mutableStateMapOf<Feed, List<Album>>()
     private val refresh = mutableStateMapOf<Feed, Boolean>()
@@ -61,7 +61,9 @@ class Discovery(context: Context) {
             if (saved.isNotEmpty()) entries[feed] = saved
         }
         val age = System.currentTimeMillis() - cache.getLong(feed.name + "_at",0)
-        if (entries[feed].isNullOrEmpty() || age !in 0 until TimeUnit.HOURS.toMillis(1)) reload(feed)
+        if (entries[feed].isNullOrEmpty() || age !in 0 until TimeUnit.HOURS.toMillis(1)) {
+            if (recovering && !requested(feed)) errors[feed] = true else reload(feed)
+        }
     }
 
     fun failed(feed:Feed) { errors[feed]=true; refresh.remove(feed) }

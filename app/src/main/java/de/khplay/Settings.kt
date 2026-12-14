@@ -43,7 +43,8 @@ fun AppLanguage(content: @Composable () -> Unit) {
         Configuration(config).apply { setLocale(Locale.forLanguageTag(language)) }
     }
     val localized = remember(translated) { context.createConfigurationContext(translated) }
-    CompositionLocalProvider(LocalConfiguration provides translated, LocalContext provides localized, content=content)
+    // Keep the Activity as the UI context for WebView and other platform views.
+    CompositionLocalProvider(LocalConfiguration provides translated, LocalResources provides localized.resources, content=content)
 }
 
 @Composable

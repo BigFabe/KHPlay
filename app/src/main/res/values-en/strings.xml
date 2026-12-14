@@ -90,4 +90,7 @@
     <string name="clear_history">Clear listening history</string>
     <string name="clear_hint">Remove all recently played tracks on this device?</string>
     <string name="clear">Clear</string>
+    <string name="startup_error">KHPlay closed during startup</string>
+    <string name="startup_info">The details below stay on your device. You can copy them or take a screenshot. Online lists will only load on request when you continue.</string>
+    <string name="startup_continue">Start without automatic loading</string>
 </resources>

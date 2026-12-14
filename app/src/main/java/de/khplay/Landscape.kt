@@ -24,7 +24,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -55,21 +55,28 @@ private fun AssetManager.loadSheet(name: String): AnimationSheet {
     )
 }
 
+internal suspend fun animateLandscape(advance: () -> Unit) {
+    val motion = currentCoroutineContext()[MotionDurationScale]
+    while (true) {
+        // The first scaleFactor read can initialize Compose state. It must run
+        // outside snapshotFlow's read-only snapshot, even when animations are off.
+        val scale = motion?.scaleFactor ?: 1f
+        if (scale > 0f) {
+            delay((125 * scale).toLong().coerceIn(64L, 1250L))
+            advance()
+        } else {
+            delay(1000)
+        }
+    }
+}
+
 @Composable
 fun Landscape(scene: Scene) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(lifecycle) {
-        val motion = coroutineContext[MotionDurationScale]
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            snapshotFlow { motion?.scaleFactor ?: 1f }.collectLatest { scale ->
-                if (scale > 0f) {
-                    while (true) {
-                        delay((125 * scale).toLong().coerceAtLeast(64))
-                        tick++
-                    }
-                }
-            }
+            animateLandscape { tick++ }
         }
     }
 

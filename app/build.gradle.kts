@@ -9,8 +9,8 @@ android {
         applicationId = "de.khplay"
         minSdk = 26
         targetSdk = 36
-        versionCode = providers.gradleProperty("releaseCode").orNull?.toInt() ?: 4
-        versionName = providers.gradleProperty("releaseName").getOrElse("0.1.1")
+        versionCode = providers.gradleProperty("releaseCode").orNull?.toInt() ?: 5
+        versionName = providers.gradleProperty("releaseName").getOrElse("0.1.2")
     }
     bundle { language { enableSplit = false } }
     buildFeatures { compose = true }

@@ -19,6 +19,7 @@
     <string name="play">Abspielen</string>
     <string name="next">Weiter</string>
     <string name="retry_album">Album erneut laden</string>
+    <string name="remix">Neu mischen</string>
     <string name="listen">Zum Reinhören</string>
     <string name="search">Suche</string>
     <string name="search_label">Spiel oder Soundtrack</string>
@@ -93,4 +94,8 @@
     <string name="startup_error">KHPlay wurde beim Start beendet</string>
     <string name="startup_info">Die Fehlerdetails unten bleiben auf deinem Gerät. Du kannst sie kopieren oder einen Screenshot machen. Beim Fortfahren laden die Online-Listen erst auf Anfrage.</string>
     <string name="startup_continue">Ohne automatisches Laden starten</string>
+    <string name="random_album">Zufallsalbum</string>
+    <string name="clear_search">Suche leeren</string>
+    <string name="recent_searches">Zuletzt gesucht</string>
+    <string name="browse">Stöbern</string>
 </resources>

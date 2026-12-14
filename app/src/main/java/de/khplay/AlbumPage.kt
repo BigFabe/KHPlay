@@ -91,12 +91,12 @@ private fun RelatedAlbum(a:Album,open:(Album)->Unit) {
 }
 
 @Composable
-fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, samples:List<Song>, current:Song?,
+fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, current:Song?,
               playing:Boolean, liked:Boolean?, busy:Boolean, shuffled:Boolean,
               back:()->Unit, favorite:()->Unit, toggleShuffle:()->Unit, toggle:()->Unit,
               play:(List<Song>,Int)->Unit, start:(List<Song>)->Unit, open:(Album)->Unit, loaded:(AlbumDetails)->Unit, retry:()->Unit) {
     val album=details?.album ?: screen.album
-    val songs=details?.songs?.takeIf { it.isNotEmpty() } ?: samples
+    val songs=details?.songs.orEmpty()
     val others=details?.related.orEmpty()
     val active=current?.album?.url==album.url
     val length=remember(songs) { songs.sumOf { it.seconds() ?: 0 } }

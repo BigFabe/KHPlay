@@ -1,6 +1,5 @@
 package de.khplay
 
-import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -41,22 +40,6 @@ data class Song(val name: String, val time: String, val url: String, val album: 
         fun decode(id: String) = JSONArray(id).run {
             Song(getString(0),getString(1),getString(2),Album(getString(3),getString(4),getString(5),getString(6)))
         }
-    }
-}
-
-fun readPicks(context: Context): Map<Album,List<Song>> {
-    val data = JSONArray(context.assets.open("picks.json").bufferedReader().use { it.readText() })
-    val covers = context.assets.list("covers").orEmpty().toSet()
-    return (0 until data.length()).associate { i ->
-        val entry = data.getJSONObject(i)
-        val url = entry.getString("url")
-        val slug = url.substringAfterLast('/')
-        val art = if ("$slug.webp" in covers) "file:///android_asset/covers/$slug.webp" else entry.getString("cover")
-        val album = Album(entry.getString("name"),url,entry.getString("artist"),art)
-        val rows = entry.getJSONArray("tracks")
-        album to List(rows.length()) { j -> rows.getJSONObject(j).run {
-            Song(getString("name"),getString("time"),getString("url"), album)
-        } }
     }
 }
 

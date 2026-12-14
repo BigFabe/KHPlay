@@ -79,7 +79,7 @@ val panel @Composable get() = MaterialTheme.colorScheme.surface
 }
 val Scene.sky get()=when(this) { Scene.Night -> Color(0xff131638); Scene.Dawn -> Color(0xff805997); Scene.Day -> Color(0xff4385c8); Scene.Dusk -> Color(0xff542d78) }
 
-@Composable fun Hero(scene:Scene,play:()->Unit,random:()->Unit) {
+@Composable fun Hero(scene:Scene,ready:Boolean,loading:Boolean,retry:()->Unit,play:()->Unit,random:()->Unit) {
     Box {
         Landscape(scene)
         Row(Modifier.padding(horizontal=18.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -87,7 +87,7 @@ val Scene.sky get()=when(this) { Scene.Night -> Color(0xff131638); Scene.Dawn ->
             Spacer(Modifier.width(6.dp))
             Label("KHPlay",26)
             Spacer(Modifier.weight(1f))
-            Action(Icons.Rounded.Casino,stringResource(R.string.random),Modifier.background(Color(0x55171532),CircleShape),act=random)
+            if(ready) Action(Icons.Rounded.Casino,stringResource(R.string.random),Modifier.background(Color(0x55171532),CircleShape),act=random)
         }
     }
     Row(Modifier.fillMaxWidth().padding(horizontal=22.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -95,6 +95,13 @@ val Scene.sky get()=when(this) { Scene.Night -> Color(0xff131638); Scene.Dawn ->
             Label(stringResource(R.string.mix),12,color=accent)
             Label(stringResource(scene.title),31)
         }
-        Action(Icons.Rounded.PlayArrow,stringResource(R.string.mix_play),Modifier.size(54.dp).background(accent,CircleShape),bg,34,play)
+        val button=Modifier.size(54.dp).background(accent,CircleShape)
+        when {
+            ready -> Action(Icons.Rounded.PlayArrow,stringResource(R.string.mix_play),button,bg,34,play)
+            loading -> Box(button,contentAlignment=Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(25.dp),color=bg,strokeWidth=3.dp)
+            }
+            else -> Action(Icons.Rounded.Refresh,stringResource(R.string.retry_list),button,bg,28,retry)
+        }
     }
 }

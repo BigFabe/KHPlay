@@ -1,0 +1,431 @@
+package de.khplay
+
+import android.content.ComponentName
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.*
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.media3.common.*
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import kotlinx.coroutines.delay
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState:Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(statusBarStyle=androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        val future=MediaController.Builder(this, SessionToken(this,ComponentName(this,Playback::class.java))).buildAsync()
+        val picks=readPicks(this)
+        setContent {
+            var player by remember { mutableStateOf<MediaController?>(null) }
+            DisposableEffect(Unit) {
+                future.addListener({ player=future.get() }, mainExecutorCompat())
+                onDispose { MediaController.releaseFuture(future) }
+            }
+            AppLanguage { World { scene -> player?.let { Library(it,picks,scene) } } }
+        }
+    }
+    private fun mainExecutorCompat() = androidx.core.content.ContextCompat.getMainExecutor(this)
+}
+
+@Composable fun Library(player:MediaController,picks:Map<Album,List<Song>>,scene:Scene) {
+    val context=LocalContext.current
+    val resources=LocalResources.current
+    val prefs=remember { context.getSharedPreferences("hearts",0) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val options = remember { context.getSharedPreferences(OPTIONS,0) }
+    val recent=rememberRecent(options)
+    var showRecent by rememberSaveable { mutableStateOf(false) }
+    val recentState=rememberLazyListState()
+    val history=remember { mutableStateListOf<AlbumScreen>() }
+    val screen=history.lastOrNull()
+    val album=screen?.album
+    fun backAlbum() { if(history.isNotEmpty()) history.removeAt(history.lastIndex) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var revision by remember { mutableIntStateOf(0) }
+    DisposableEffect(player) {
+        val listener=object : Player.Listener {
+            override fun onEvents(player:Player,events:Player.Events) { revision++ }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    val current=remember(revision) { player.currentMediaItem?.mediaId?.let { Song.decode(it) } }
+    val active=player.playWhenReady && player.playbackState!=Player.STATE_ENDED && player.playerError==null
+    fun play(songs:List<Song>,index:Int=0) {
+        player.setMediaItems(songs.map { it.item(options.getBoolean(MP3,false)) },index,0)
+        player.prepare()
+        player.play()
+    }
+    fun start(songs:List<Song>) {
+        val index=automaticStart(songs,options.getInt(MIN_SECONDS,0),player.shuffleModeEnabled)
+        if(index==null) android.widget.Toast.makeText(context,resources.getString(R.string.all_short),android.widget.Toast.LENGTH_LONG).show()
+        else play(songs,index)
+    }
+    fun toggle() {
+        if(active) player.pause() else {
+            if(player.playbackState==Player.STATE_ENDED) player.seekToDefaultPosition(0)
+            if(player.playbackState==Player.STATE_IDLE) player.prepare()
+            player.play()
+        }
+    }
+    val mix=remember(scene) {
+        val order=when(scene) {
+            Scene.Night -> listOf(1 to 2,2 to 1,0 to 1,4 to 7,3 to 0)
+            Scene.Dawn -> listOf(0 to 0,3 to 0,1 to 4,4 to 0)
+            Scene.Day -> listOf(3 to 0,0 to 6,5 to 0,1 to 5)
+            Scene.Dusk -> listOf(2 to 4,0 to 7,1 to 7,4 to 3)
+        }
+        val first=order.map { (a,b)->picks.values.elementAt(a)[b] }
+        first+(picks.values.flatten()-first.toSet()).shuffled()
+    }
+    var query by rememberSaveable { mutableStateOf("") }
+    var submitted by rememberSaveable { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<Album>?>(null) }
+    val albums=remember { mutableStateMapOf<String,AlbumDetails>() }
+    val discovery=remember { Discovery(context) }
+    val homeState=rememberLazyListState()
+    val searchState=rememberLazyListState()
+    var accountPage by remember { mutableStateOf<String?>(null) }
+    var checking by remember { mutableStateOf(prefs.getBoolean("account",false)) }
+    var online by remember { mutableStateOf<List<Album>?>(null) }
+    var pending by remember { mutableStateOf<Pair<Album,Boolean>?>(null) }
+    var changing by remember { mutableStateOf(false) }
+    var syncFailed by remember { mutableStateOf(false) }
+    fun liked(a:Album) = if(syncFailed) null else online?.any { it.url==a.url }==true
+    fun favorite(a:Album) {
+        if(checking || changing) return
+        if(syncFailed) {
+            expanded=false
+            history.clear()
+            tab=2
+            checking=true
+        } else if(online==null) {
+            expanded=false
+            accountPage=LOGIN
+        } else {
+            pending=a to (liked(a)!=true)
+            changing=true
+        }
+    }
+    var guest by remember { mutableStateOf(false) }
+    fun sync() {
+        accountPage=null
+        history.clear()
+        tab=2
+        guest=false
+        if(changing) return
+        checking=true
+    }
+    fun syncError() {
+        checking=false
+        syncFailed=true
+        if(pending!=null) {
+            android.widget.Toast.makeText(context,resources.getString(R.string.change_failed),android.widget.Toast.LENGTH_LONG).show()
+            pending=null
+        }
+    }
+    fun receiveFavorites(doc:org.jsoup.nodes.Document) {
+        syncFailed=false
+        checking=false
+        val found=parseAlbums(doc)
+        guest=doc.selectFirst("[data-member=member]")==null && found.isEmpty()
+        online=if(guest) null else found
+        prefs.edit().putBoolean("account",!guest).apply()
+        pending?.let { (a,add) ->
+            val message=when {
+                guest -> resources.getString(R.string.sign_again)
+                liked(a)!=add -> resources.getString(R.string.change_failed)
+                add -> resources.getString(R.string.added)
+                else -> resources.getString(R.string.removed)
+            }
+            android.widget.Toast.makeText(context,message,android.widget.Toast.LENGTH_SHORT).show()
+        }
+        pending=null
+    }
+    val favoritesVisible=tab==2 && album==null && accountPage==null && !expanded
+    fun openAlbum(a:Album) {
+        if(album?.url!=a.url) history.add(AlbumScreen(a))
+        else screen.recommendations=false
+        expanded=false
+    }
+    fun shuffle() {
+        player.shuffleModeEnabled = !player.shuffleModeEnabled
+        options.edit().putBoolean(SHUFFLE,player.shuffleModeEnabled).apply()
+    }
+    BackHandler(showRecent || discovery.detail!=null || expanded || accountPage!=null || album!=null || tab!=0) {
+        when { expanded -> expanded=false; accountPage!=null -> accountPage=null; album!=null -> backAlbum(); showRecent -> showRecent=false; discovery.detail!=null -> discovery.detail=null; else -> tab=0 }
+    }
+    val chosen=album
+    Column(Modifier.fillMaxSize().background(bg).navigationBarsPadding().imePadding()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                accountPage!=null -> AccountPage(accountPage!!,{accountPage=null},::sync)
+                screen!=null -> key(screen) {
+                    val selected=screen.album
+                    AlbumPage(screen,albums[selected.url],picks[selected].orEmpty(),current,active,
+                        liked(selected),changing||checking,player.shuffleModeEnabled,
+                        ::backAlbum,{favorite(selected)},::shuffle,::toggle,::play,::start,::openAlbum,
+                        { albums[selected.url]=it },{ albums.remove(selected.url) })
+                }
+                tab==0 && discovery.detail!=null -> FeedPage(discovery,discovery.detail!!,::openAlbum)
+                tab==0 && showRecent -> RecentPage(recent,recentState,::play,::openAlbum) { showRecent=false }
+                tab==0 -> LazyColumn(Modifier.background(scene.sky).statusBarsPadding().background(bg),state=homeState) {
+                    item { Hero(scene,{start(mix)},{start(mix.shuffled())}) }
+                    if(recent.isNotEmpty()) item("history") {
+                        RecentRow(recent,::play,::openAlbum) {
+                            recentState.requestScrollToItem(0)
+                            showRecent=true
+                        }
+                    }
+                    discoveryRows(discovery, {
+                        discovery.detailState.requestScrollToItem(0)
+                        discovery.detail=it
+                    }, ::openAlbum)
+                    item { Heading("Soundtracks") }
+                    item {
+                        LazyRow(contentPadding=PaddingValues(horizontal=20.dp),horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                            items(picks.keys.toList()) { a ->
+                                Column(Modifier.width(138.dp).clip(RoundedCornerShape(14.dp)).clickable { openAlbum(a) }) {
+                                    Cover(a,Modifier.size(138.dp))
+                                    Spacer(Modifier.height(9.dp))
+                                    Label(a.name,16)
+                                    Label(a.artist,14,false,quiet)
+                                }
+                            }
+                        }
+                    }
+                    item { Heading(stringResource(R.string.listen)) }
+                    itemsIndexed(mix) { i,s ->
+                        SongRow(s,current?.url==s.url) { play(mix,i) }
+                    }
+                }
+                tab==1 -> Column(Modifier.statusBarsPadding()) {
+                    Heading(stringResource(R.string.search))
+                    val focus=LocalFocusManager.current
+                    fun search() {
+                        focus.clearFocus()
+                        submitted=query.trim()
+                        results=null
+                    }
+                    OutlinedTextField(query,{query=it;submitted="";results=null},Modifier.fillMaxWidth().padding(horizontal=18.dp),
+                        shape=RoundedCornerShape(22.dp),singleLine=true,placeholder={Label(stringResource(R.string.search_label),16,false,quiet)},
+                        trailingIcon={Action(Icons.Rounded.Search,stringResource(R.string.submit)) { search() }},
+                        keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),keyboardActions=KeyboardActions(onSearch={search()}))
+                    Spacer(Modifier.height(12.dp))
+                    if(submitted.isNotBlank() && results==null) Lookup("$BASE/search?search="+Uri.encode(submitted)) { doc ->
+                        val url=doc.location().substringBefore('?').trimEnd('/')
+                        if(url.startsWith("$BASE/game-soundtracks/album/")) {
+                            val a=Album(doc.selectFirst("h2")?.text() ?: submitted,url).withCoverFrom(doc)
+                            albums[url]=parseDetails(doc,a)
+                            results=listOf(a)
+                            openAlbum(a)
+                        } else results=parseAlbums(doc)
+                    }
+                    val matches=picks.keys.filter { it.name.contains(query.trim(),true) }
+                    val shown=(results.orEmpty()+matches).distinctBy { it.url }
+                    if(shown.isEmpty() && results!=null) Heading(stringResource(R.string.none))
+                    LazyColumn(state=searchState) {
+                        items(shown) { a ->
+                            Row(Modifier.fillMaxWidth().clickable { openAlbum(a) }.padding(horizontal=20.dp,vertical=8.dp),
+                                verticalAlignment=Alignment.CenterVertically) {
+                                Cover(a,Modifier.size(60.dp))
+                                Spacer(Modifier.width(14.dp))
+                                Label(a.name,16,lines=3,mod=Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+                tab==3 -> SettingsPage(options)
+                else -> Column(Modifier.statusBarsPadding()) {
+                    Heading(stringResource(R.string.favorites))
+                    Row(Modifier.fillMaxWidth().padding(horizontal=14.dp), verticalAlignment=Alignment.CenterVertically) {
+                        TextButton(enabled=!changing && !checking,onClick={ accountPage=if(online==null) LOGIN else FAVORITES }) {
+                            Label(if(checking) stringResource(R.string.loading_likes) else if(online==null) stringResource(R.string.sign_in) else stringResource(R.string.manage),15,color=accent)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Action(Icons.Rounded.Refresh,stringResource(R.string.refresh_likes),tint=accent) { sync() }
+                        if(online!=null && !changing && !checking) Action(Icons.AutoMirrored.Rounded.Logout,stringResource(R.string.sign_out)) {
+                            android.webkit.CookieManager.getInstance().removeAllCookies {
+                                android.webkit.CookieManager.getInstance().flush()
+                            }
+                            syncFailed=false
+                            online=null
+                            prefs.edit().remove("account").apply()
+                        }
+                    }
+                    if(checking && favoritesVisible) Lookup(FAVORITES,onDocument=::receiveFavorites)
+                    if(syncFailed && !checking) {
+                        TextButton(onClick=::sync,modifier=Modifier.padding(horizontal=12.dp)) { Text(stringResource(R.string.retry_list)) }
+                    } else if(guest) Label(stringResource(R.string.sign_hint),15,false,quiet,3,Modifier.padding(horizontal=22.dp))
+                    val favorites=online
+                    if(favorites!=null) {
+                        Label(stringResource(R.string.count,favorites.size),16,color=quiet,mod=Modifier.padding(horizontal=20.dp,vertical=8.dp))
+                        if(favorites.isEmpty()) Label(stringResource(R.string.none),14,false,quiet,mod=Modifier.padding(18.dp))
+                        LazyColumn {
+                            items(favorites,key={it.url}) { a ->
+                                Row(Modifier.fillMaxWidth().clickable { openAlbum(a) }.padding(horizontal=20.dp,vertical=9.dp),
+                                    verticalAlignment=Alignment.CenterVertically) {
+                                    Cover(a,Modifier.size(76.dp))
+                                    Spacer(Modifier.width(15.dp))
+                                    Label(a.name,16,lines=3,mod=Modifier.weight(1f))
+                                    Icon(Icons.Rounded.ChevronRight,null,tint=quiet)
+                                }
+                            }
+                        }
+                    } else if(!checking && !guest && !syncFailed) {
+                        Label(stringResource(R.string.sign_info),16,false,quiet,4,Modifier.padding(20.dp))
+                    }
+                }
+            }
+            if(tab==0 && !showRecent && chosen==null && accountPage==null) {
+                Column(Modifier.statusBarsPadding().background(bg)) { FeedLoader(discovery) }
+            }
+        }
+        if(current!=null && accountPage==null) {
+            Row(Modifier.padding(horizontal=10.dp,vertical=4.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                .background(panel).clickable { expanded=true }.padding(9.dp),verticalAlignment=Alignment.CenterVertically) {
+                Cover(current.album,Modifier.size(48.dp).clickable { openAlbum(current.album) })
+                Column(Modifier.weight(1f).padding(horizontal=10.dp)) {
+                    Label(current.name,15)
+                    Label(if(player.playerError!=null) stringResource(R.string.error_play) else current.album.name,13,false,accent)
+                }
+                PlayButton(active,::toggle)
+                Action(Icons.Rounded.SkipNext,stringResource(R.string.next)) { player.seekToNextMediaItem() }
+            }
+        }
+        if(accountPage==null) Row(Modifier.fillMaxWidth().height(68.dp)) {
+            listOf(Icons.Rounded.AutoAwesome,Icons.Rounded.Search,Icons.Rounded.Favorite,Icons.Rounded.Settings).forEachIndexed { index,icon ->
+                val color=if(tab==index) accent else quiet
+                Column(Modifier.weight(1f).fillMaxHeight().clickable { tab=index;history.clear();showRecent=false;discovery.detail=null
+                    if(index==2 && syncFailed) checking=true },
+                    horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                    Icon(icon,null,Modifier.size(24.dp),color)
+                    Spacer(Modifier.height(3.dp))
+                    Label(listOf(stringResource(R.string.discover),stringResource(R.string.search),stringResource(R.string.favorites),stringResource(R.string.settings))[index],12,color=color)
+                }
+            }
+        }
+    }
+    AnimatedVisibility(expanded && current!=null,enter=slideInVertically { it },exit=slideOutVertically { it }) {
+        if(current!=null) FullPlayer(current,player,active,liked(current.album),changing || checking,::toggle,{favorite(current.album)},{expanded=false},
+            player.shuffleModeEnabled,::shuffle,{openAlbum(current.album)})
+    }
+    // Keep background account requests out of the full-screen layout.
+    Box(Modifier.requiredSize(1.dp).alpha(0f)) {
+        if(changing) pending?.let { (a,add) ->
+            ChangeFavorite(a,add) {
+                changing=false
+                checking=true
+            }
+        }
+        if(checking && !favoritesVisible && (album!=null || expanded || pending!=null)) {
+            Lookup(FAVORITES, background=true, onFailure=::syncError, onDocument=::receiveFavorites)
+        }
+    }
+
+}
+
+@Composable fun Heading(text:String) = Label(text,22,mod=Modifier.padding(start=21.dp,top=18.dp,bottom=13.dp))
+@Composable fun SongRow(song:Song,current:Boolean,play:()->Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick=play).padding(start=20.dp,end=10.dp,top=7.dp,bottom=7.dp),
+        verticalAlignment=Alignment.CenterVertically) {
+        Cover(song.album,Modifier.size(52.dp))
+        Column(Modifier.weight(1f).padding(horizontal=12.dp)) {
+            Label(song.name,16,color=if(current) accent else cream)
+            Label(song.album.name,14,false,quiet)
+        }
+        Label(song.time,13,false,quiet)
+        Spacer(Modifier.width(10.dp))
+    }
+}
+@Composable fun AlbumHeart(loved:Boolean?,busy:Boolean,action:()->Unit) {
+    if(busy) Box(Modifier.size(48.dp),contentAlignment=Alignment.Center) {
+        CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp)
+    } else if(loved==null) Action(Icons.Rounded.SyncProblem,stringResource(R.string.refresh_likes),act=action)
+    else Action(if(loved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+        if(loved) stringResource(R.string.remove_album) else stringResource(R.string.add_album),
+        tint=if(loved) accent else quiet,size=25,act=action)
+}
+@Composable fun PlayButton(active:Boolean,action:()->Unit,big:Boolean=false) =
+    Action(if(active) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,if(active) "Pause" else stringResource(R.string.play),
+        Modifier.size(if(big) 72.dp else 44.dp).background(accent,CircleShape),bg,if(big) 40 else 27,action)
+
+fun clock(ms:Long) = "%d:%02d".format(ms/60000,ms/1000%60)
+
+@Composable fun FullPlayer(song:Song,p:Player,active:Boolean,loved:Boolean?,busy:Boolean,toggle:()->Unit,heart:()->Unit,close:()->Unit,
+    shuffled:Boolean,shuffle:()->Unit,openAlbum:()->Unit) {
+    var position by remember(song) { mutableLongStateOf(0) }
+    var dragging by remember(song) { mutableStateOf<Float?>(null) }
+    var duration by remember(song) { mutableLongStateOf(0) }
+    var format by remember(song) { mutableStateOf("") }
+    LaunchedEffect(song) {
+        while(true) {
+            position=p.currentPosition.coerceAtLeast(0)
+            duration=p.duration.coerceAtLeast(0)
+            format=p.currentTracks.groups.firstOrNull { it.isSelected && it.type==C.TRACK_TYPE_AUDIO }
+                ?.getTrackFormat(0)?.sampleMimeType?.let { if(it=="audio/flac") "FLAC" else if(it=="audio/mpeg") "MP3" else it }.orEmpty()
+            delay(350)
+        }
+    }
+    Column(Modifier.fillMaxSize().background(bg).systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal=26.dp),
+        horizontalAlignment=Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().padding(vertical=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+            Action(Icons.Rounded.KeyboardArrowDown,stringResource(R.string.minimize),act=close)
+            Label(stringResource(R.string.now_playing),13,color=accent)
+            AlbumHeart(loved,busy,heart)
+        }
+        Spacer(Modifier.height(8.dp))
+        Cover(song.album,Modifier.widthIn(max=360.dp).fillMaxWidth().aspectRatio(1f))
+        Spacer(Modifier.height(26.dp))
+        Label(song.name,24,lines=2)
+        Row(Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick=openAlbum).padding(6.dp),
+            verticalAlignment=Alignment.CenterVertically) {
+            Label(song.album.name,16,false,quiet,2,Modifier.weight(1f,fill=false))
+            Icon(Icons.Rounded.ChevronRight,stringResource(R.string.open_album),tint=accent)
+        }
+        Spacer(Modifier.height(10.dp))
+        Label(when {
+            p.playerError!=null -> stringResource(R.string.stream_error)
+            p.playbackState==Player.STATE_BUFFERING -> stringResource(R.string.connecting)
+            else -> format
+        },13,color=accent)
+        Slider(dragging ?: position.toFloat(),{dragging=it},valueRange=0f..duration.coerceAtLeast(1).toFloat(),
+            onValueChangeFinished={dragging?.let { p.seekTo(it.toLong()) };dragging=null})
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+            Label(clock(dragging?.toLong() ?: position),14,false,quiet)
+            Label(clock(duration),14,false,quiet)
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical=18.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+            Action(Icons.Rounded.Shuffle,stringResource(if(shuffled) R.string.shuffle_off else R.string.shuffle_on),
+                Modifier.background(if(shuffled) panel else androidx.compose.ui.graphics.Color.Transparent,CircleShape),
+                tint=if(shuffled) accent else quiet,act=shuffle)
+            Action(Icons.Rounded.SkipPrevious,stringResource(R.string.back),size=36) { p.seekToPrevious() }
+            PlayButton(active,toggle,true)
+            Action(Icons.Rounded.SkipNext,stringResource(R.string.next),size=36) { p.seekToNextMediaItem() }
+            Action(Icons.AutoMirrored.Rounded.QueueMusic,stringResource(R.string.open_album),tint=accent,act=openAlbum)
+        }
+    }
+}

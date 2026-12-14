@@ -16,3 +16,5 @@ keystore.properties
 .env
 .env.*
 __pycache__/
+recording-*.json
+*.mp4

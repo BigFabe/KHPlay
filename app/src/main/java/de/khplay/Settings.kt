@@ -64,7 +64,7 @@ private fun Options(title:Int, choices:List<String>,selected:Int, onPick:(Int)->
 }
 
 @Composable
-fun SettingsPage(options: SharedPreferences) {
+fun SettingsPage(options: SharedPreferences, account: @Composable () -> Unit) {
     var mp3 by remember { mutableStateOf(options.getBoolean(MP3,false)) }
     var mb by remember { mutableIntStateOf(options.getInt(CACHE_MB,256)) }
     val sizes = listOf(64,128,256,512,1024)
@@ -85,8 +85,20 @@ fun SettingsPage(options: SharedPreferences) {
         }
         Hint(R.string.cache_hint)
         HorizontalDivider(Modifier.padding(vertical=21.dp),color=panel)
+        account()
+        HorizontalDivider(Modifier.padding(vertical=21.dp),color=panel)
         LastFmSettings(options)
         HistorySettings(options)
+    }
+}
+
+@Composable
+fun AccountSettings(signedIn:Boolean, busy:Boolean, manage:()->Unit, signOut:()->Unit) {
+    Label(stringResource(R.string.account),18)
+    Hint(if(signedIn) R.string.account_on else R.string.sign_info)
+    Row(Modifier.padding(top=8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        Button(onClick=manage,enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=accent,contentColor=bg)) { Label(stringResource(if(signedIn) R.string.manage else R.string.sign_in),15,color=bg) }
+        if(signedIn) OutlinedButton(onClick=signOut,enabled=!busy) { Label(stringResource(R.string.sign_out),15) }
     }
 }
 

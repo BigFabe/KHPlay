@@ -18,7 +18,7 @@ import org.jsoup.nodes.Document
 // Keep site verification interactive. Only read public catalog pages on KHInsider.
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun Lookup(url: String, catalogList: Boolean = false, background:Boolean=false, onFailure: (() -> Unit)? = null, onDocument: (Document) -> Unit) {
+fun Lookup(url: String, catalogList: Boolean = false, background:Boolean=false, indicator:Boolean=true, onFailure: (() -> Unit)? = null, onDocument: (Document) -> Unit) {
     var verification by remember(url) { mutableStateOf(false) }
     var showVerification by remember(url) { mutableStateOf(false) }
     var failed by remember(url) { mutableStateOf(false) }
@@ -39,7 +39,7 @@ fun Lookup(url: String, catalogList: Boolean = false, background:Boolean=false, 
         TextButton(onClick = { failed=false; verification=false; showVerification=false; attempt++ }) { Text(stringResource(R.string.connection_error)) }
         return
     }
-    if (!background && !verification) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (!background && !verification && indicator) LinearProgressIndicator(Modifier.fillMaxWidth())
     else if(verification) TextButton(onClick={showVerification=!showVerification}) {
         Text(stringResource(if(showVerification) R.string.close else R.string.confirm_access))
     }
@@ -84,7 +84,10 @@ fun Lookup(url: String, catalogList: Boolean = false, background:Boolean=false, 
                             const link=document.createElement('a');
                             link.href=a.href; link.textContent=a.innerText;
                             cell.appendChild(link);
-                            const img=a.closest('tr')?.querySelector('img');
+                            const row=a.closest('tr');
+                            cell.dataset.added=row?.querySelector('[data-field=Added]')?.innerText?.trim() || '';
+                            cell.dataset.id=row?.querySelector('[albumid]')?.getAttribute('albumid') || '';
+                            const img=row?.querySelector('img');
                             if(img) { const i=document.createElement('img'); i.src=img.src; cell.appendChild(i); }
                           }
                           return table.outerHTML;

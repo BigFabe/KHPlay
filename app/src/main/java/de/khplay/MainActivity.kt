@@ -106,6 +106,7 @@ class MainActivity : ComponentActivity() {
     var accountPage by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(prefs.getBoolean("account",false)) }
     var online by remember { mutableStateOf<List<Album>?>(null) }
+    var favoriteInfo by remember { mutableStateOf<Map<String,FavoriteInfo>>(emptyMap()) }
     var pending by remember { mutableStateOf<Pair<Album,Boolean>?>(null) }
     var changing by remember { mutableStateOf(false) }
     var syncFailed by remember { mutableStateOf(false) }
@@ -134,6 +135,15 @@ class MainActivity : ComponentActivity() {
         if(changing) return
         checking=true
     }
+    fun signOut() {
+        android.webkit.CookieManager.getInstance().removeAllCookies {
+            android.webkit.CookieManager.getInstance().flush()
+        }
+        syncFailed=false
+        online=null
+        favoriteInfo=emptyMap()
+        prefs.edit().remove("account").apply()
+    }
     fun syncError() {
         checking=false
         syncFailed=true
@@ -146,6 +156,7 @@ class MainActivity : ComponentActivity() {
         syncFailed=false
         checking=false
         val found=parseAlbums(doc)
+        favoriteInfo=parseFavoriteInfo(doc,System.currentTimeMillis()/1000)
         guest=doc.selectFirst("[data-member=member]")==null && found.isEmpty()
         online=if(guest) null else found
         prefs.edit().putBoolean("account",!guest).apply()
@@ -283,46 +294,10 @@ class MainActivity : ComponentActivity() {
                     }
                     SearchPage(search,searchGrid,local,browse,::openAlbum,::received)
                 }
-                tab==3 -> SettingsPage(options)
-                else -> Column(Modifier.statusBarsPadding()) {
-                    Heading(stringResource(R.string.favorites))
-                    Row(Modifier.fillMaxWidth().padding(horizontal=14.dp), verticalAlignment=Alignment.CenterVertically) {
-                        TextButton(enabled=!changing && !checking,onClick={ accountPage=if(online==null) LOGIN else FAVORITES }) {
-                            Label(if(checking) stringResource(R.string.loading_likes) else if(online==null) stringResource(R.string.sign_in) else stringResource(R.string.manage),15,color=accent)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Action(Icons.Rounded.Refresh,stringResource(R.string.refresh_likes),tint=accent) { sync() }
-                        if(online!=null && !changing && !checking) Action(Icons.AutoMirrored.Rounded.Logout,stringResource(R.string.sign_out)) {
-                            android.webkit.CookieManager.getInstance().removeAllCookies {
-                                android.webkit.CookieManager.getInstance().flush()
-                            }
-                            syncFailed=false
-                            online=null
-                            prefs.edit().remove("account").apply()
-                        }
-                    }
-                    if(checking && favoritesVisible) Lookup(FAVORITES,onDocument=::receiveFavorites)
-                    if(syncFailed && !checking) {
-                        TextButton(onClick=::sync,modifier=Modifier.padding(horizontal=12.dp)) { Text(stringResource(R.string.retry_list)) }
-                    } else if(guest) Label(stringResource(R.string.sign_hint),15,false,quiet,3,Modifier.padding(horizontal=22.dp))
-                    val favorites=online
-                    if(favorites!=null) {
-                        Label(stringResource(R.string.count,favorites.size),16,color=quiet,mod=Modifier.padding(horizontal=20.dp,vertical=8.dp))
-                        if(favorites.isEmpty()) Label(stringResource(R.string.none),14,false,quiet,mod=Modifier.padding(18.dp))
-                        LazyColumn {
-                            items(favorites,key={it.url}) { a ->
-                                Row(Modifier.fillMaxWidth().clickable { openAlbum(a) }.padding(horizontal=20.dp,vertical=9.dp),
-                                    verticalAlignment=Alignment.CenterVertically) {
-                                    Cover(a,Modifier.size(76.dp))
-                                    Spacer(Modifier.width(15.dp))
-                                    Label(a.name,16,lines=3,mod=Modifier.weight(1f))
-                                    Icon(Icons.Rounded.ChevronRight,null,tint=quiet)
-                                }
-                            }
-                        }
-                    } else if(!checking && !guest && !syncFailed) {
-                        Label(stringResource(R.string.sign_info),16,false,quiet,4,Modifier.padding(20.dp))
-                    }
+                tab==3 -> SettingsPage(options) { AccountSettings(online!=null || prefs.getBoolean("account",false),changing,{ accountPage=if(online==null) LOGIN else FAVORITES },::signOut) }
+                else -> FavoritesPage(options,online,favoriteInfo,checking,changing,syncFailed,guest,::sync,
+                    { accountPage=LOGIN },::openAlbum) {
+                    if(checking && favoritesVisible) Lookup(FAVORITES,indicator=false,onDocument=::receiveFavorites)
                 }
             }
             if(tab==0 && !showRecent && album==null && accountPage==null) {

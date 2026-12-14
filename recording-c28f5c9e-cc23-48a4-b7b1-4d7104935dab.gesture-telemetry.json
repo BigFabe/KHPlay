@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-14T23:24:18.287Z",
+  "events": [
+    {
+      "kind": "swipe",
+      "tMs": 1078,
+      "x": 240,
+      "y": 300,
+      "x2": 240,
+      "y2": 800,
+      "referenceWidth": 480,
+      "referenceHeight": 1050,
+      "durationMs": 700
+    }
+  ]
+}

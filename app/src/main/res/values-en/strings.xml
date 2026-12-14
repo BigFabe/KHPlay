@@ -31,7 +31,7 @@
     <string name="manage">Manage account</string>
     <string name="refresh_likes">Refresh KHInsider favorites</string>
     <string name="sign_out">Sign out on this device</string>
-    <string name="sign_hint">Sign in, then tap “Load favorites”.</string>
+    <string name="sign_hint">Not signed in. Sign in, then pull down the list to load your favorites.</string>
     <string name="count">%1$d albums</string>
     <string name="sign_info">Sign in to sync your favorite albums with KHInsider.</string>
     <string name="error_play">Error · Play again</string>
@@ -98,4 +98,11 @@
     <string name="clear_search">Clear search</string>
     <string name="recent_searches">Recent searches</string>
     <string name="browse">Browse</string>
+    <string name="sort">Sort</string>
+    <string name="sort_added">Recently saved</string>
+    <string name="sort_name">A–Z</string>
+    <string name="sort_year">Release year</string>
+    <string name="sort_catalog">Newest on KHInsider</string>
+    <string name="account">KHInsider account</string>
+    <string name="account_on">Signed in. Your favorites sync with KHInsider. Pull down the list in the Favorites tab to refresh it.</string>
 </resources>

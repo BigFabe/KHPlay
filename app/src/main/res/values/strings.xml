@@ -31,7 +31,7 @@
     <string name="manage">Konto verwalten</string>
     <string name="refresh_likes">KHInsider-Favoriten laden</string>
     <string name="sign_out">Lokal abmelden</string>
-    <string name="sign_hint">Melde dich an und tippe dann auf „Favoriten laden“.</string>
+    <string name="sign_hint">Nicht angemeldet. Melde dich an und ziehe die Liste dann nach unten, um deine Favoriten zu laden.</string>
     <string name="count">%1$d Alben</string>
     <string name="sign_info">Melde dich an, um deine Lieblingsalben mit KHInsider zu synchronisieren.</string>
     <string name="error_play">Fehler · Erneut abspielen</string>
@@ -98,4 +98,11 @@
     <string name="clear_search">Suche leeren</string>
     <string name="recent_searches">Zuletzt gesucht</string>
     <string name="browse">Stöbern</string>
+    <string name="sort">Sortieren</string>
+    <string name="sort_added">Zuletzt gemerkt</string>
+    <string name="sort_name">A–Z</string>
+    <string name="sort_year">Erscheinungsjahr</string>
+    <string name="sort_catalog">Neu auf KHInsider</string>
+    <string name="account">KHInsider-Konto</string>
+    <string name="account_on">Angemeldet. Deine Lieblinge werden mit KHInsider synchronisiert. Zum Aktualisieren ziehst du die Liste im Lieblinge-Tab nach unten.</string>
 </resources>

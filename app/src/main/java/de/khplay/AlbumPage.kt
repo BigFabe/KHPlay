@@ -94,7 +94,9 @@ private fun RelatedAlbum(a:Album,open:(Album)->Unit) {
 fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, current:Song?,
               playing:Boolean, liked:Boolean?, busy:Boolean, shuffled:Boolean,
               back:()->Unit, favorite:()->Unit, toggleShuffle:()->Unit, toggle:()->Unit,
-              play:(List<Song>,Int)->Unit, start:(List<Song>)->Unit, open:(Album)->Unit, loaded:(AlbumDetails)->Unit, retry:()->Unit) {
+              play:(List<Song>,Int)->Unit, start:(List<Song>)->Unit, open:(Album)->Unit, loaded:(AlbumDetails)->Unit) {
+    var refreshing by remember { mutableStateOf(false) }
+    var refreshFailed by remember { mutableStateOf(false) }
     val album=details?.album ?: screen.album
     val songs=details?.songs.orEmpty()
     val others=details?.related.orEmpty()
@@ -106,18 +108,38 @@ fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, current:Song?,
         tint.copy(alpha=.15f),Color.Transparent),endY=1100f)).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
             Action(Icons.AutoMirrored.Rounded.ArrowBack,stringResource(R.string.back),act=back)
+            Spacer(Modifier.width(48.dp))
             Text(if(scrolled) album.name else stringResource(R.string.album),
                 modifier=Modifier.weight(1f),fontFamily=typeface,fontWeight=FontWeight.Black,
                 fontSize=14.sp,maxLines=1,textAlign=TextAlign.Center,color=if(scrolled) cream else accent)
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                if (refreshing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                else if (songs.isNotEmpty()) {
+                    Action(Icons.Rounded.Refresh, stringResource(R.string.retry_album)) { refreshing = true }
+                }
+            }
             AlbumHeart(liked,busy,favorite)
         }
-        if(details==null) Lookup(album.url) { loaded(parseDetails(it,album)) }
-        else if(details.songs.isEmpty()) TextButton(onClick=retry) { Text(stringResource(R.string.retry_album)) }
+        if (details == null || refreshing) {
+            Lookup(album.url, catalogList = true, indicator = false, forceReload = refreshing) {
+                val result = parseDetails(it, album)
+                refreshFailed = result.songs.isEmpty()
+                if (!refreshFailed || songs.isEmpty()) loaded(result)
+                refreshing = false
+            }
+        } else if (songs.isEmpty() || refreshFailed) {
+            TextButton(onClick = { refreshing = true }) { Text(stringResource(R.string.retry_album)) }
+        }
         LazyColumn(state=screen.list,contentPadding=PaddingValues(bottom=18.dp)) {
             item("cover") {
                 Column(Modifier.fillMaxWidth().padding(horizontal=22.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                    Cover(album,Modifier.padding(top=6.dp,bottom=18.dp).size(174.dp)
-                        .shadow(17.dp,RoundedCornerShape(17.dp)).clip(RoundedCornerShape(17.dp)))
+                    val art = Modifier.padding(top=6.dp,bottom=18.dp).size(174.dp)
+                        .shadow(17.dp,RoundedCornerShape(17.dp)).clip(RoundedCornerShape(17.dp))
+                    if (details == null) {
+                        Box(art.background(panel), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                        }
+                    } else Cover(album, art)
                     Text(album.name,fontFamily=typeface,fontWeight=FontWeight.Black,color=cream,
                         fontSize=23.sp,lineHeight=27.sp,textAlign=TextAlign.Center)
                     Spacer(Modifier.height(6.dp))

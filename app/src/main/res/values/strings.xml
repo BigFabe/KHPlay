@@ -13,7 +13,7 @@
     <string name="quality">Audioformat</string>
     <string name="flac_hint">Verlustfrei, wenn verfügbar. Sonst spielt KHPlay MP3.</string>
     <string name="mp3_hint">MP3 verbraucht meist weniger mobile Daten.</string>
-    <string name="cache_size">Audio-Cache in MB</string>
+    <string name="cache_size">Audio-Cache</string>
     <string name="cache_hint">Ältere Audiodaten werden automatisch entfernt, sobald der Cache voll ist.</string>
     <string name="back">Zurück</string>
     <string name="play">Abspielen</string>

@@ -67,7 +67,7 @@ private fun Options(title:Int, choices:List<String>,selected:Int, onPick:(Int)->
 fun SettingsPage(options: SharedPreferences, account: @Composable () -> Unit) {
     var mp3 by remember { mutableStateOf(options.getBoolean(MP3,false)) }
     var mb by remember { mutableIntStateOf(options.getInt(CACHE_MB,256)) }
-    val sizes = listOf(64,128,256,512,1024)
+    val sizes = listOf(64,128,256,512,1024,2048,4096,8192,16384,32768)
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Label(stringResource(R.string.settings),26)
         Options(R.string.language,listOf("Deutsch","English"),if(options.getString(LANGUAGE,"de")=="en") 1 else 0) {
@@ -79,9 +79,23 @@ fun SettingsPage(options: SharedPreferences, account: @Composable () -> Unit) {
         }
         Hint(if(mp3) R.string.mp3_hint else R.string.flac_hint)
         MinimumLength(options)
-        Options(R.string.cache_size,sizes.map { it.toString() },sizes.indexOf(mb)) {
-            mb=sizes[it]
-            options.edit().putInt(CACHE_MB,mb).apply()
+        Label(stringResource(R.string.cache_size),18,mod=Modifier.padding(top=20.dp,bottom=9.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(panel).padding(4.dp)) {
+            sizes.chunked(5).forEach { row ->
+                Row {
+                    row.forEach { size ->
+                        val active = mb == size
+                        Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                            .background(if (active) accent else panel).clickable {
+                                mb = size
+                                options.edit().putInt(CACHE_MB, size).apply()
+                            }.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                            Label(if (size < 1024) "$size MB" else "${size / 1024} GB",
+                                14, color = if (active) bg else cream, lines = 2)
+                        }
+                    }
+                }
+            }
         }
         Hint(R.string.cache_hint)
         HorizontalDivider(Modifier.padding(vertical=21.dp),color=panel)

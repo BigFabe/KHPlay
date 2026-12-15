@@ -27,7 +27,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.*
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.*
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState:Bundle?) {
@@ -100,6 +100,8 @@ class MainActivity : ComponentActivity() {
     }
     val search=remember { SearchState(options) }
     val searchGrid=androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val albumCache = remember { AlbumCache(context.cacheDir) }
+    val cacheScope = rememberCoroutineScope()
     val albums=remember { mutableStateMapOf<String,AlbumDetails>() }
     val discovery=remember { Discovery(context,recovering) }
     val homeState=rememberLazyListState()
@@ -219,9 +221,13 @@ class MainActivity : ComponentActivity() {
         }
         recommendations.remix()
     }
-    fun received(details: AlbumDetails) {
+    fun restored(details: AlbumDetails) {
         albums[details.album.url]=details
         recommendations.add(details)
+    }
+    fun received(details: AlbumDetails) {
+        restored(details)
+        cacheScope.launch(Dispatchers.IO) { albumCache.store(details) }
     }
     Column(Modifier.fillMaxSize().background(bg).navigationBarsPadding().imePadding()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -229,10 +235,17 @@ class MainActivity : ComponentActivity() {
                 accountPage!=null -> AccountPage(accountPage!!,{accountPage=null},::sync)
                 screen!=null -> key(screen) {
                     val selected=screen.album
-                    AlbumPage(screen,albums[selected.url],current,active,
+                    val details = albums[selected.url]
+                    var checked by remember { mutableStateOf(details != null) }
+                    if (!checked) LaunchedEffect(selected.url) {
+                        val cached = withContext(Dispatchers.IO) { albumCache.read(selected.url) }
+                        if (cached != null && selected.url !in albums) restored(cached)
+                        checked = true
+                    }
+                    if (checked || details != null) AlbumPage(screen,details,current,active,
                         liked(selected),heartBusy(selected),shuffled,
                         ::backAlbum,{favorite(selected)},::shuffle,::toggle,::play,::start,::openAlbum,
-                        ::received,{ albums.remove(selected.url) })
+                        ::received)
                 }
                 tab==0 && discovery.detail!=null -> FeedPage(discovery,discovery.detail!!,::openAlbum)
                 tab==0 && showRecent -> RecentPage(recent,recentState,::play,::openAlbum) { showRecent=false }
@@ -306,7 +319,12 @@ class MainActivity : ComponentActivity() {
                     FeedLoader(discovery)
                     if(home && next!=null && !loadingFeeds && !changing && !checking && !expanded) {
                         key(seed,next.url) {
-                            LoadSamples(next,recommendations.revision>0 && mix.isEmpty(),::received) {
+                            var missing by remember { mutableStateOf(false) }
+                            LaunchedEffect(next.url) {
+                                val cached = albums[next.url] ?: withContext(Dispatchers.IO) { albumCache.read(next.url) }
+                                if (cached != null && cached.songs.isNotEmpty()) restored(cached) else missing = true
+                            }
+                            if (missing) LoadSamples(next,recommendations.revision>0 && mix.isEmpty(),::received) {
                                 failures=failures+next.url
                             }
                         }
@@ -345,7 +363,7 @@ class MainActivity : ComponentActivity() {
     }
     // Keep background account requests out of the full-screen layout.
     Box(Modifier.requiredSize(1.dp).alpha(0f)) {
-        if(changing) pending?.let { (a,add) ->
+        if(changing) pending.let { (a,add) ->
             ChangeFavorite(a,add) {
                 checking=true
             }

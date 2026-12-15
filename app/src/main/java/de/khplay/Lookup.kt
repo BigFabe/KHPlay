@@ -18,7 +18,7 @@ import org.jsoup.nodes.Document
 // Keep site verification interactive. Only read public catalog pages on KHInsider.
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun Lookup(url: String, catalogList: Boolean = false, background:Boolean=false, indicator:Boolean=true, onFailure: (() -> Unit)? = null, onDocument: (Document) -> Unit) {
+fun Lookup(url: String, catalogList: Boolean = false, background:Boolean=false, indicator:Boolean=true, forceReload:Boolean=false, onFailure: (() -> Unit)? = null, onDocument: (Document) -> Unit) {
     var verification by remember(url) { mutableStateOf(false) }
     var showVerification by remember(url) { mutableStateOf(false) }
     var failed by remember(url) { mutableStateOf(false) }
@@ -49,7 +49,7 @@ fun Lookup(url: String, catalogList: Boolean = false, background:Boolean=false, 
         SiteView(modifier, unavailable = { failed=true }) {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            if (url==FAVORITES) settings.cacheMode=WebSettings.LOAD_NO_CACHE
+            if (url==FAVORITES || forceReload) settings.cacheMode=WebSettings.LOAD_NO_CACHE
             if (catalogList) settings.loadsImagesAutomatically=false
             settings.allowFileAccess = false
             settings.allowContentAccess = false

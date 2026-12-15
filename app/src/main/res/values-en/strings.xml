@@ -52,7 +52,7 @@
     <string name="connection_error">Connection failed · Try again</string>
     <string name="confirm_access">Please verify access on KHInsider.</string>
     <string name="random">Play a random track</string>
-    <string name="mix">YOUR MIX</string>
+    <string name="mix">Your mix</string>
     <string name="mix_play">Play mix</string>
     <string name="dawn">First light</string>
     <string name="day">Sunshine</string>

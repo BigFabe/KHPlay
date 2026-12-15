@@ -52,7 +52,7 @@
     <string name="connection_error">Verbindung fehlgeschlagen · Erneut suchen</string>
     <string name="confirm_access">Bitte bestätige den Zugriff bei KHInsider.</string>
     <string name="random">Zufälligen Titel spielen</string>
-    <string name="mix">DEIN MIX</string>
+    <string name="mix">Dein Mix</string>
     <string name="mix_play">Mix abspielen</string>
     <string name="dawn">Morgenrot</string>
     <string name="day">Sonnenpause</string>

@@ -365,6 +365,16 @@ def shore():
         box(x, 136, 5, 8, ink)
         box(x, 136, 5, 2, path)
 
+    # A plaid blanket folds over the edge of the jetty.
+    for j in range(7):
+        for i in range(24):
+            shade = (i % 6 < 2) + (j in (1, 2, 5))
+            box(130 + i, 139 + j, 1, 1, ("#963c50", "#e36a56", "#ffd099")[shade])
+    for x in range(131, 154, 3):
+        box(x, 146, 1, 2, "#ffc68c")
+    stamp(158, 130, ".cccccc.. .cbbbbccc .ccccc..c .cccccccc .cssssc.. ..cccc...",
+          {"c": cream, "b": ink, "s": "#e79360"})
+
 
 def foreground():
     for x, h in [(4, 111), (21, 90), (32, 64), (279, 99), (288, 121)]:
@@ -504,6 +514,11 @@ def cat(t):
     """,
         {"k": ink, "f": fur, "p": patch, "c": paw, "g": "#ffb332", "y": cream},
     )
+    yield
+    # Steam curls above the mug on the right-hand post.
+    for i in range(8):
+        x = 161 + round(1.3 * sin(t * tau / 16 + i * .8))
+        box(x, 128 - i, 1, 1, (255, 245, 213, 210 - i * 22))
     yield
     # Mini cassette deck with two speakers and dancing level meter.
     box(116, 131, 13, 9, ink)
@@ -657,16 +672,6 @@ def ducks(t):
 def morning(t):
     yield from birds(t)
     yield from ducks(t)
-    # Steam from an early cup of coffee on the fence.
-    stamp(
-        35,
-        119,
-        ".cccccc.. .cbbbbccc .ccccc..c .cccccccc .cccccc.. ..cccc... cccccccc.",
-        {"c": cream, "b": ink},
-    )
-    for i in range(6):
-        box(38 + round(sin((t + i) * pi / 4)), 117 - i, 1, 1, "#fff5d5ad")
-    yield
     for i in range(3):
         a = t * tau / FRAMES + i * 2
         x = round(134 + i * 36 + sin(a) * 14)
@@ -752,7 +757,7 @@ def lights(t):
     for j in range(2):
         x = 28 if j == 0 else 114
         y = 92 if j == 0 else 104
-        w = 24 if j == 0 else 45
+        w = 24 if j == 0 else 51
         if j == 1:
             box(x + w, y, 2, 30, ink)
         for i in range(w + 1):
@@ -951,6 +956,47 @@ def export(hour, name):
     )
 
 
+def listener(playing):
+    """The cat from the jetty, resting its paws on the player artwork."""
+    global image, pen
+    image = Image.new("RGBA", (48, 23))
+    pen = ImageDraw.Draw(image)
+    inks = {"k": "#38203c", "s": "#b9513c", "f": "#ff9649", "c": "#ffe5b4",
+            "h": "#fff5d0", "p": "#fa8170", "y": "#ffbf35", "b": "#97504a"}
+    stamp(11, 0, """
+        .........kkkkkkkk.........
+        .......kkyyyyyyyykk.......
+        ......kyyhhhhhhhyyyk......
+        .....kyykkkkkkkkkkyyk.....
+        ....kyyk..........kyyk....
+        ...kkfk............kfkk...
+        ...kfffk..........kfffk...
+        ...kfpcfkkkkkkkkkkfcpfk...
+        ...kfppfffsffsffsfffpfk...
+        ...kffffffsffsffsfffffk...
+        ..kkffffffsffffsffffffkk..
+        .kykffffffffffffffffffkyk.
+        khykffffffffffffffffffkyyk
+        khykffkffkffffffkffkffkyyk
+        kyykfffkkffccccffkkfffkyyk
+        kyykfppfffcckkccfffppfkyyk
+        kbykfffffccccccccfffffkybk
+        .kbkccfffccckkcccfffcckbk.
+        ..kkkcccccccccccccccckkk..
+        ....kkkcccccccccccckkk....
+        ......kkkkkkkkkkkkkk......
+    """, inks)
+    for x in (14, 27):
+        stamp(x, 18, "..kkkk.. .khhhhk. khccccck kcccccck .kkkkkk.", inks)
+    if playing:
+        stamp(1, 7, "...kkkk ...kyyk ...kykk ...kyk .kkkyk kyyyyk kyyykk .kkk..", inks)
+        stamp(39, 2, "..kkkkkk ..kyyyyk ..kykkyk ..kyk.kk kkkyk... kyyyk... kyykk... .kk.....", inks)
+    else:
+        stamp(3, 10, "cccc ...c ..c. .c.. cccc", inks)
+        stamp(39, 3, "hhhhhh ....hh ...hh. ..hh.. .hh... hh.... hhhhhh", inks)
+    image.save(DRAWABLE / ("listening.png" if playing else "napping.png"))
+
+
 def star():
     global image, pen
     image = Image.new("RGBA", (23, 22))
@@ -989,5 +1035,7 @@ def star():
 
 if __name__ == "__main__":
     star()
+    listener(True)
+    listener(False)
     for hour, name in enumerate(NAMES):
         export(hour, name)

@@ -14,6 +14,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -50,7 +53,8 @@ val panel @Composable get() = MaterialTheme.colorScheme.surface
     val color by animateColorAsState(scene.bg,tween(1200))
     val glow by animateColorAsState(scene.accent,tween(1200))
     MaterialTheme(colorScheme=darkColorScheme(primary=glow,onPrimary=color,background=color,
-        surface=lerp(color,Color(0xffc7b5ee),.12f),onSurfaceVariant=lerp(color,cream,.72f),
+        surface=lerp(color,glow,.115f),surfaceVariant=lerp(color,glow,.18f),
+        secondaryContainer=lerp(color,glow,.2f),onSecondaryContainer=cream,onSurfaceVariant=lerp(color,cream,.72f),
         onSurface=cream,onBackground=cream)) {
         ProvideTextStyle(LocalTextStyle.current.copy(fontFamily=typeface,color=cream)) { content(scene) }
     }
@@ -65,7 +69,8 @@ val panel @Composable get() = MaterialTheme.colorScheme.surface
     IconButton(onClick=act,modifier=mod) { Icon(icon,description,Modifier.size(size.dp),tint) }
 }
 @Composable fun Cover(album:Album,mod:Modifier) {
-    BoxWithConstraints(mod.clip(RoundedCornerShape(14.dp)).background(panel), contentAlignment=Alignment.Center) {
+    val shape = RoundedCornerShape(14.dp)
+    BoxWithConstraints(mod.clip(shape).background(panel).border(1.dp,cream.copy(alpha=.13f),shape), contentAlignment=Alignment.Center) {
         // Avoid downloading multi-megabyte originals for small icons.
         val large = constraints.maxWidth > 117
         val sources = remember(album.cover, large) { coverSources(album.cover, large) }
@@ -80,11 +85,15 @@ val panel @Composable get() = MaterialTheme.colorScheme.surface
         }
     }
 }
-val Scene.sky get()=when(this) { Scene.Night -> Color(0xff131638); Scene.Dawn -> Color(0xff805997); Scene.Day -> Color(0xff4385c8); Scene.Dusk -> Color(0xff542d78) }
+val Scene.sky get()=skyShade.compositeOver(upperSky)
+private val skyShade = Color(0x65171532)
+private val Scene.upperSky get()=when(this) { Scene.Night -> Color(0xff131638); Scene.Dawn -> Color(0xff805997); Scene.Day -> Color(0xff4385c8); Scene.Dusk -> Color(0xff542d78) }
 
 @Composable fun Hero(scene:Scene,ready:Boolean,loading:Boolean,retry:()->Unit,play:()->Unit,random:()->Unit) {
     Box {
         Landscape(scene)
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+            0f to skyShade, .33f to Color.Transparent)))
         Row(Modifier.padding(horizontal=18.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
             Image(ImageBitmap.imageResource(R.drawable.pixel_star),null,Modifier.size(34.dp),filterQuality=FilterQuality.None)
             Spacer(Modifier.width(6.dp))
@@ -93,12 +102,14 @@ val Scene.sky get()=when(this) { Scene.Night -> Color(0xff131638); Scene.Dawn ->
             if(ready) Action(Icons.Rounded.Casino,stringResource(R.string.random),Modifier.background(Color(0x55171532),CircleShape),act=random)
         }
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal=22.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+    Row(Modifier.padding(horizontal=16.dp,vertical=6.dp).fillMaxWidth()
+        .background(Brush.horizontalGradient(listOf(panel,lerp(bg,accent,.19f))),RoundedCornerShape(26.dp))
+        .padding(start=18.dp,end=12.dp,top=10.dp,bottom=10.dp),verticalAlignment=Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Label(stringResource(R.string.mix),12,color=accent)
-            Label(stringResource(scene.title),31)
+            Label(stringResource(R.string.mix),14,color=accent)
+            Label(stringResource(scene.title),28)
         }
-        val button=Modifier.size(54.dp).background(accent,CircleShape)
+        val button=Modifier.size(54.dp).shadow(6.dp,CircleShape,spotColor=accent).background(accent,CircleShape)
         when {
             ready -> Action(Icons.Rounded.PlayArrow,stringResource(R.string.mix_play),button,bg,34,play)
             loading -> Box(button,contentAlignment=Alignment.Center) {
@@ -106,5 +117,27 @@ val Scene.sky get()=when(this) { Scene.Night -> Color(0xff131638); Scene.Dawn ->
             }
             else -> Action(Icons.Rounded.Refresh,stringResource(R.string.retry_list),button,bg,28,retry)
         }
+    }
+}
+
+@Composable
+fun PlayerArtwork(album: Album, active: Boolean) {
+    val shape = RoundedCornerShape(21.dp)
+    Box(Modifier.widthIn(max=360.dp).fillMaxWidth(), contentAlignment=Alignment.TopCenter) {
+        Cover(album, Modifier.padding(top=36.dp).fillMaxWidth().aspectRatio(1f)
+            .shadow(16.dp,shape).background(panel,shape)
+            .border(1.dp,accent.copy(alpha=.32f),shape).padding(7.dp))
+        Image(ImageBitmap.imageResource(if(active) R.drawable.listening else R.drawable.napping),
+            null, Modifier.size(96.dp,46.dp), filterQuality=FilterQuality.None)
+    }
+}
+
+@Composable
+fun Modifier.playerLight(): Modifier {
+    val light = accent.copy(alpha=.19f)
+    return background(bg).drawWithCache {
+        val halo = Brush.radialGradient(listOf(light,Color.Transparent),
+            center=Offset(size.width / 2, size.height * .32f),radius=size.minDimension * .85f)
+        onDrawBehind { drawRect(halo) }
     }
 }

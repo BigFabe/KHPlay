@@ -21,6 +21,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.input.ImeAction
@@ -336,7 +338,8 @@ class MainActivity : ComponentActivity() {
         }
         if(player!=null && current!=null && accountPage==null) {
             Row(Modifier.padding(horizontal=10.dp,vertical=4.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                .background(panel).clickable { expanded=true }.padding(9.dp),verticalAlignment=Alignment.CenterVertically) {
+                .background(Brush.horizontalGradient(listOf(panel,accent.copy(alpha=.17f))))
+                .border(1.dp,accent.copy(alpha=.16f),RoundedCornerShape(20.dp)).clickable { expanded=true }.padding(9.dp),verticalAlignment=Alignment.CenterVertically) {
                 Cover(current.album,Modifier.size(48.dp).clickable { openAlbum(current.album) })
                 Column(Modifier.weight(1f).padding(horizontal=10.dp)) {
                     Label(current.name,15)
@@ -352,7 +355,11 @@ class MainActivity : ComponentActivity() {
                 Column(Modifier.weight(1f).fillMaxHeight().clickable { tab=index;history.clear();showRecent=false;discovery.detail=null
                     if(index==2 && syncFailed) checking=true },
                     horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                    Icon(icon,null,Modifier.size(24.dp),color)
+                    Box(Modifier.size(54.dp,32.dp)
+                        .background(if(tab==index) accent.copy(alpha=.15f) else Color.Transparent,CircleShape),
+                        contentAlignment=Alignment.Center) {
+                        Icon(icon,null,Modifier.size(24.dp),color)
+                    }
                     Spacer(Modifier.height(3.dp))
                     Label(listOf(stringResource(R.string.discover),stringResource(R.string.search),stringResource(R.string.favorites),stringResource(R.string.settings))[index],12,color=color)
                 }
@@ -419,16 +426,15 @@ fun clock(ms:Long) = "%d:%02d".format(ms/60000,ms/1000%60)
             delay(350)
         }
     }
-    Column(Modifier.fillMaxSize().background(bg).systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal=26.dp),
+    Column(Modifier.fillMaxSize().playerLight().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal=26.dp),
         horizontalAlignment=Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().padding(vertical=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().padding(vertical=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
             Action(Icons.Rounded.KeyboardArrowDown,stringResource(R.string.minimize),act=close)
             Label(stringResource(R.string.now_playing),13,color=accent)
             AlbumHeart(loved,busy,heart)
         }
-        Spacer(Modifier.height(8.dp))
-        Cover(song.album,Modifier.widthIn(max=360.dp).fillMaxWidth().aspectRatio(1f))
-        Spacer(Modifier.height(26.dp))
+        PlayerArtwork(song.album,active)
+        Spacer(Modifier.height(18.dp))
         Label(song.name,24,lines=2)
         Row(Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick=openAlbum).padding(6.dp),
             verticalAlignment=Alignment.CenterVertically) {
@@ -442,6 +448,7 @@ fun clock(ms:Long) = "%d:%02d".format(ms/60000,ms/1000%60)
             else -> format
         },13,color=accent)
         Slider(dragging ?: position.toFloat(),{dragging=it},valueRange=0f..duration.coerceAtLeast(1).toFloat(),
+            colors=SliderDefaults.colors(inactiveTrackColor=panel),
             onValueChangeFinished={dragging?.let { p.seekTo(it.toLong()) };dragging=null})
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
             Label(clock(dragging?.toLong() ?: position),14,false,quiet)

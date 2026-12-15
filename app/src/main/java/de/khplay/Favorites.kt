@@ -1,6 +1,7 @@
 package de.khplay
 
 import android.content.SharedPreferences
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -126,22 +127,25 @@ fun FavoritesPage(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = bg, scrolledContainerColor = bg),
             scrollBehavior = behavior
         )
-        loader()
         val pull = rememberPullToRefreshState()
-        PullToRefreshBox(refreshing, refresh, Modifier.fillMaxSize(), pull,
+        PullToRefreshBox(refreshing, refresh, Modifier.fillMaxWidth().weight(1f), pull,
             enabled = !busy, threshold = 64.dp,
             indicator = {
                 PullToRefreshDefaults.Indicator(state = pull, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter),
                     containerColor = panel, color = accent)
+                // The WebView and access prompt must never resize or move the list.
+                if (refreshing) Column(Modifier.align(Alignment.TopCenter).background(bg)) {
+                    loader()
+                }
             }) {
             LazyColumn(Modifier.fillMaxSize(), list, overscrollEffect = null, contentPadding = PaddingValues(bottom = 12.dp)) {
-                item("status") {
+                if (!refreshing && (failed || shown.isNullOrEmpty())) item("status") {
                     Column {
                         when {
-                            failed && !refreshing -> TextButton(onClick = refresh, modifier = Modifier.padding(horizontal = 12.dp)) {
+                            failed -> TextButton(onClick = refresh, modifier = Modifier.padding(horizontal = 12.dp)) {
                                 Text(stringResource(R.string.retry_list))
                             }
-                            favorites == null && !refreshing -> Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                            favorites == null -> Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                                 Label(stringResource(if (guest) R.string.sign_hint else R.string.sign_info), 16, false, quiet, 4)
                                 Spacer(Modifier.height(10.dp))
                                 Button(onClick = signIn) { Text(stringResource(R.string.sign_in)) }
@@ -151,7 +155,7 @@ fun FavoritesPage(
                     }
                 }
                 items(shown.orEmpty(), key = { it.url }) { a ->
-                    Row(Modifier.fillMaxWidth().animateItem().clickable { open(a) }.padding(horizontal = 20.dp, vertical = 9.dp),
+                    Row(Modifier.fillMaxWidth().clickable { open(a) }.padding(horizontal = 20.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Cover(a, Modifier.size(76.dp))
                         Spacer(Modifier.width(15.dp))

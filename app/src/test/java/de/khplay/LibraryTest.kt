@@ -22,6 +22,21 @@ class LibraryTest {
         assertEquals(120,parseFeed(catalog(120),Feed.Latest).size)
     }
 
+    @Test fun coverQualityAndFallbacks() {
+        val folder = "https://art.example/soundtracks/game/"
+        val file = "Front%20Cover.png?v=2"
+        val small = folder + "thumbs_small/" + file
+        val thumb = folder + "thumbs/" + file
+        val original = folder + file
+        assertEquals(listOf(original, thumb, small), coverSources(small, true))
+        assertEquals(listOf(original, thumb), coverSources(thumb, true))
+        assertEquals(listOf(thumb, small), coverSources(small, false))
+        assertEquals(listOf(original), coverSources(original, true))
+        val local = "file:///android_asset/thumbs/art.jpg"
+        assertEquals(listOf(local), coverSources(local, true))
+        assertTrue(coverSources("", true).isEmpty())
+    }
+
     @Test fun originalCoverBelongsToChosenAlbum() {
         val album=Album("Test","$BASE${prefix}test")
         val doc=Jsoup.parse("""<div id="pageContent">

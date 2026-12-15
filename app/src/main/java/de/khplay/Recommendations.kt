@@ -60,7 +60,7 @@ internal fun listeningMix(
 private class SampleCache(context: Context) {
     private val cache = context.getSharedPreferences("catalog_samples", Context.MODE_PRIVATE)
     private fun encode(a: Album) = JSONArray(listOf(a.name,a.url,a.artist,a.cover))
-    private fun decode(a: JSONArray) = Album(a.getString(0),a.getString(1),a.getString(2),a.getString(3))
+    private fun decode(a: JSONArray) = Album(a.getString(0),a.getString(1).albumUrl(),a.getString(2),a.getString(3))
 
     fun read(): List<AlbumDetails> = runCatching {
         val data = JSONArray(cache.getString("albums","[]"))

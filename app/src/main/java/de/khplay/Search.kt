@@ -127,7 +127,7 @@ internal fun SearchPage(
                 state.failed = true
             }) { doc ->
                 state.rolling = false
-                val url = doc.location().substringBefore('?').trimEnd('/')
+                val url = doc.location().albumUrl()
                 if (url.startsWith("$BASE/game-soundtracks/album/")) {
                     val a = Album(doc.selectFirst("h2")?.text() ?: "", url).withCoverFrom(doc)
                     received(parseDetails(doc, a))
@@ -149,7 +149,7 @@ internal fun SearchPage(
         if (submitted.isNotBlank() && state.results == null && !state.failed) key(submitted) {
             Lookup("$BASE/search?search=" + Uri.encode(submitted), background = !state.explicit,
                 onFailure = if (state.explicit) null else ({ state.failed = true })) { doc ->
-                val url = doc.location().substringBefore('?').trimEnd('/')
+                val url = doc.location().albumUrl()
                 if (url.startsWith("$BASE/game-soundtracks/album/")) {
                     val a = Album(doc.selectFirst("h2")?.text() ?: submitted, url).withCoverFrom(doc)
                     received(parseDetails(doc, a))

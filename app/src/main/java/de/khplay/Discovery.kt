@@ -54,7 +54,7 @@ class Discovery(context: Context, private val recovering: Boolean) {
                 runCatching {
                     val data = JSONArray(cache.getString(feed.name,"[]"))
                     List(data.length()) { i ->
-                        data.getJSONArray(i).run { Album(getString(0), getString(1), cover=getString(2)) }
+                        data.getJSONArray(i).run { Album(getString(0), getString(1).albumUrl(), cover=getString(2)) }
                     }
                 }.getOrDefault(emptyList())
             }

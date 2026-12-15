@@ -14,15 +14,35 @@ const val BASE = "https://$HOST"
 
 data class Album(val name: String, val url: String, val artist: String = "KHInsider", val cover: String = "")
 
+// WebView serializes non-ASCII characters in hrefs, while Jsoup can return the
+// literal spelling. Preserve existing escapes and literal '+' in path segments.
+private val nonAscii = Regex("[^\u0000-\u007F]+")
+internal fun String.encodedPath(): String =
+    nonAscii.replace(this) { java.net.URLEncoder.encode(it.value, "UTF-8") }
+
+internal fun String.albumUrl(): String = substringBefore('?').substringBefore('#').trimEnd('/').encodedPath()
+
+private val coverThumbnail = Regex("""^(https://[^/]+/soundtracks/[^/?#]+/)thumbs(?:_small)?/([^/?#]+(?:[?#].*)?)$""")
+
+internal fun coverSources(cover: String, large: Boolean): List<String> {
+    if (cover.isBlank()) return emptyList()
+    val (folder, file) = coverThumbnail.matchEntire(cover)?.destructured ?: return listOf(cover)
+    return buildList {
+        if (large) add(folder + file)
+        add(folder + "thumbs/" + file)
+        if (cover != last()) add(cover)
+    }
+}
+
 fun Album.withCoverFrom(doc: Document): Album {
     if (cover.startsWith("file:///android_asset/")) return this
     // Restrict artwork to this album. Related albums also have thumbnails on this page.
-    val path = "/soundtracks/${url.substringAfterLast('/')}/"
+    val path = "/soundtracks/${url.albumUrl().substringAfterLast('/')}/"
     val img = doc.select("#pageContent img[src]").firstOrNull {
-        it.absUrl("src").contains(path)
+        it.absUrl("src").encodedPath().contains(path)
     } ?: return this
     val original = img.closest("a")?.absUrl("href")?.takeIf {
-        it.startsWith("https://") && it.contains(path) &&
+        it.startsWith("https://") && it.encodedPath().contains(path) &&
             it.substringBefore('?').substringAfterLast('.').lowercase() in setOf("jpg", "jpeg", "png", "webp")
     }
     val image = original ?: img.absUrl("src").takeIf { it.startsWith("https://") } ?: return this
@@ -38,7 +58,7 @@ data class Song(val name: String, val time: String, val url: String, val album: 
             .build()).build()
     companion object {
         fun decode(id: String) = JSONArray(id).run {
-            Song(getString(0),getString(1),getString(2),Album(getString(3),getString(4),getString(5),getString(6)))
+            Song(getString(0),getString(1),getString(2),Album(getString(3),getString(4).albumUrl(),getString(5),getString(6)))
         }
     }
 }
@@ -46,7 +66,7 @@ data class Song(val name: String, val time: String, val url: String, val album: 
 fun parseAlbums(doc: Document): List<Album> {
     val prefix = "$BASE/game-soundtracks/album/"
     return doc.select("a[href*=/game-soundtracks/album/]").mapNotNull { a ->
-        val url = a.absUrl("href").substringBefore('?').trimEnd('/')
+        val url = a.absUrl("href").albumUrl()
         val name = a.text().trim()
         if (!url.startsWith(prefix) || '/' in url.removePrefix(prefix) || name.isBlank()) return@mapNotNull null
         val img = a.closest("tr")?.selectFirst("img")
@@ -54,15 +74,18 @@ fun parseAlbums(doc: Document): List<Album> {
     }.distinctBy { it.url }
 }
 
-fun parseSongs(doc: Document, album: Album) = doc.select("tr").mapNotNull { row ->
-    val links = row.select("a[href]").filter { it.absUrl("href").startsWith(album.url+"/") &&
-        it.attr("href").endsWith(".mp3",true) }
-    val link = links.firstOrNull { it.text().isNotBlank() && it.text() != "get_app" } ?: return@mapNotNull null
-    val time = row.select("td").map { it.text().trim() }.firstOrNull {
-        it.matches(Regex("""\d{1,3}:\d\d(:\d\d)?"""))
-    }.orEmpty()
-    Song(link.text(),time,link.absUrl("href"),album)
-}.distinctBy { it.url }
+fun parseSongs(doc: Document, album: Album): List<Song> {
+    val prefix = album.url.albumUrl() + "/"
+    return doc.select("tr").mapNotNull { row ->
+        val links = row.select("a[href]").filter { it.absUrl("href").encodedPath().startsWith(prefix) &&
+            it.attr("href").endsWith(".mp3",true) }
+        val link = links.firstOrNull { it.text().isNotBlank() && it.text() != "get_app" } ?: return@mapNotNull null
+        val time = row.select("td").map { it.text().trim() }.firstOrNull {
+            it.matches(Regex("""\d{1,3}:\d\d(:\d\d)?"""))
+        }.orEmpty()
+        Song(link.text(),time,link.absUrl("href"),album)
+    }.distinctBy { it.url }
+}
 
 object Streams {
     private val sources = ConcurrentHashMap<String,Uri>()

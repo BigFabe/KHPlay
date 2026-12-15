@@ -69,7 +69,7 @@ fun AccountPage(start:String,close:()->Unit,refresh:()->Unit) {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun ChangeFavorite(album:Album, add:Boolean, finish:()->Unit) {
-    val page=if(add) album.url else FAVORITES
+    val page=if(add) album.url.albumUrl() else FAVORITES
     var sent by remember { mutableStateOf(false) }
     var done by remember { mutableStateOf(false) }
     fun complete() {
@@ -100,8 +100,8 @@ fun ChangeFavorite(album:Album, add:Boolean, finish:()->Unit) {
             override fun shouldOverrideUrlLoading(view:WebView,request:WebResourceRequest) =
                 request.isForMainFrame && (request.url.scheme!="https" || request.url.host!=HOST)
             override fun onPageFinished(view:WebView,url:String) {
-                if(sent || done || url.substringBefore('?')!=page) return
-                val albumLink=org.json.JSONObject.quote(album.url)
+                if(sent || done || url.albumUrl()!=page) return
+                val albumLink=org.json.JSONObject.quote(album.url.albumUrl())
                 sent=true
                 view.evaluateJavascript("""
                     (() => {
@@ -116,7 +116,7 @@ fun ChangeFavorite(album:Album, add:Boolean, finish:()->Unit) {
                             });
                         } else {
                             const row=Array.from(root.querySelectorAll('tr')).find(tr =>
-                                Array.from(tr.querySelectorAll('a[href]')).some(a=>a.href.split('?')[0]===$albumLink));
+                                Array.from(tr.querySelectorAll('a[href]')).some(a=>a.href.split(/[?#]/)[0].replace(/\/+$/, '')===$albumLink));
                             if(!row) return false;
                             target=row.querySelector('[title="Remove album from this list"], [alt="Remove album from this list"], [aria-label="Remove album from this list"]');
                             if(target) target=target.closest('button,input,a') || target.querySelector('button,input') || target;

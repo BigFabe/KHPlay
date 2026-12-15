@@ -107,12 +107,14 @@ class MainActivity : ComponentActivity() {
     var checking by remember { mutableStateOf(prefs.getBoolean("account",false)) }
     var online by remember { mutableStateOf<List<Album>?>(null) }
     var favoriteInfo by remember { mutableStateOf<Map<String,FavoriteInfo>>(emptyMap()) }
-    var pending by remember { mutableStateOf<Pair<Album,Boolean>?>(null) }
-    var changing by remember { mutableStateOf(false) }
+    val changes = remember { FavoriteChanges() }
+    val pending = changes.pending
+    val changing = pending != null && !checking
+    fun heartBusy(a:Album) = (checking && pending == null) || changes.busy(a)
     var syncFailed by remember { mutableStateOf(false) }
     fun liked(a:Album) = if(syncFailed) null else online?.any { it.url==a.url }==true
     fun favorite(a:Album) {
-        if(checking || changing) return
+        if(heartBusy(a)) return
         if(syncFailed) {
             expanded=false
             history.clear()
@@ -122,8 +124,7 @@ class MainActivity : ComponentActivity() {
             expanded=false
             accountPage=LOGIN
         } else {
-            pending=a to (liked(a)!=true)
-            changing=true
+            changes.enqueue(a, liked(a)!=true)
         }
     }
     var guest by remember { mutableStateOf(false) }
@@ -149,7 +150,7 @@ class MainActivity : ComponentActivity() {
         syncFailed=true
         if(pending!=null) {
             android.widget.Toast.makeText(context,resources.getString(R.string.change_failed),android.widget.Toast.LENGTH_LONG).show()
-            pending=null
+            changes.clear()
         }
     }
     fun receiveFavorites(doc:org.jsoup.nodes.Document) {
@@ -169,7 +170,7 @@ class MainActivity : ComponentActivity() {
             }
             android.widget.Toast.makeText(context,message,android.widget.Toast.LENGTH_SHORT).show()
         }
-        pending=null
+        if(guest) changes.clear() else changes.confirmed()
     }
     val favoritesVisible=tab==2 && album==null && accountPage==null && !expanded
     fun openAlbum(a:Album) {
@@ -229,7 +230,7 @@ class MainActivity : ComponentActivity() {
                 screen!=null -> key(screen) {
                     val selected=screen.album
                     AlbumPage(screen,albums[selected.url],current,active,
-                        liked(selected),changing||checking,shuffled,
+                        liked(selected),heartBusy(selected),shuffled,
                         ::backAlbum,{favorite(selected)},::shuffle,::toggle,::play,::start,::openAlbum,
                         ::received,{ albums.remove(selected.url) })
                 }
@@ -294,10 +295,10 @@ class MainActivity : ComponentActivity() {
                     }
                     SearchPage(search,searchGrid,local,browse,::openAlbum,::received)
                 }
-                tab==3 -> SettingsPage(options) { AccountSettings(online!=null || prefs.getBoolean("account",false),changing,{ accountPage=if(online==null) LOGIN else FAVORITES },::signOut) }
+                tab==3 -> SettingsPage(options) { AccountSettings(online!=null || prefs.getBoolean("account",false),pending!=null,{ accountPage=if(online==null) LOGIN else FAVORITES },::signOut) }
                 else -> FavoritesPage(options,online,favoriteInfo,checking,changing,syncFailed,guest,::sync,
                     { accountPage=LOGIN },::openAlbum) {
-                    if(checking && favoritesVisible) Lookup(FAVORITES,indicator=false,onDocument=::receiveFavorites)
+                    if(checking && favoritesVisible) Lookup(FAVORITES,indicator=false,onFailure=::syncError,onDocument=::receiveFavorites)
                 }
             }
             if(tab==0 && !showRecent && album==null && accountPage==null) {
@@ -339,14 +340,13 @@ class MainActivity : ComponentActivity() {
         }
     }
     AnimatedVisibility(expanded && current!=null,enter=slideInVertically { it },exit=slideOutVertically { it }) {
-        if(player!=null && current!=null) FullPlayer(current,player,active,liked(current.album),changing || checking,::toggle,{favorite(current.album)},{expanded=false},
+        if(player!=null && current!=null) FullPlayer(current,player,active,liked(current.album),heartBusy(current.album),::toggle,{favorite(current.album)},{expanded=false},
             player.shuffleModeEnabled,::shuffle,{openAlbum(current.album)})
     }
     // Keep background account requests out of the full-screen layout.
     Box(Modifier.requiredSize(1.dp).alpha(0f)) {
         if(changing) pending?.let { (a,add) ->
             ChangeFavorite(a,add) {
-                changing=false
                 checking=true
             }
         }

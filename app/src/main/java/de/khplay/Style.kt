@@ -65,15 +65,18 @@ val panel @Composable get() = MaterialTheme.colorScheme.surface
     IconButton(onClick=act,modifier=mod) { Icon(icon,description,Modifier.size(size.dp),tint) }
 }
 @Composable fun Cover(album:Album,mod:Modifier) {
-    Box(mod.clip(RoundedCornerShape(14.dp)).background(panel), contentAlignment=Alignment.Center) {
-        val thumbnail = album.cover.replace("/thumbs_small/","/thumbs/")
-        var source by remember(album.cover) { mutableStateOf(thumbnail) }
-        if (source.isBlank()) {
+    BoxWithConstraints(mod.clip(RoundedCornerShape(14.dp)).background(panel), contentAlignment=Alignment.Center) {
+        // Avoid downloading multi-megabyte originals for small icons.
+        val large = constraints.maxWidth > 117
+        val sources = remember(album.cover, large) { coverSources(album.cover, large) }
+        var attempt by remember(sources) { mutableIntStateOf(0) }
+        val source = sources.getOrNull(attempt)
+        if (source == null) {
             Icon(Icons.Rounded.MusicNote, null, Modifier.fillMaxSize(.44f), tint=quiet)
         } else {
             AsyncImage(source, null, Modifier.matchParentSize(),
                 contentScale=ContentScale.Crop, filterQuality=FilterQuality.Medium,
-                onError={ source=if(source==album.cover) "" else album.cover })
+                onError={ attempt++ })
         }
     }
 }

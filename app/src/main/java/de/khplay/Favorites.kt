@@ -21,6 +21,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.jsoup.nodes.Document
 
+// Only send the next change once KHInsider has returned the updated list.
+internal class FavoriteChanges {
+    private val queue = mutableStateListOf<Pair<Album, Boolean>>()
+    val pending get() = queue.firstOrNull()
+
+    fun busy(album: Album) = queue.any { it.first.url == album.url }
+    fun enqueue(album: Album, add: Boolean) {
+        if (!busy(album)) queue.add(album to add)
+    }
+    fun confirmed() {
+        if (queue.isNotEmpty()) queue.removeAt(0)
+    }
+    fun clear() = queue.clear()
+}
+
 const val FAVORITE_SORT = "favorite_sort"
 
 /** When the album was saved (epoch seconds, approximate) and KHInsider's album id. */
@@ -50,7 +65,7 @@ internal fun releaseYear(name: String): Int? =
 
 internal fun parseFavoriteInfo(doc: Document, now: Long): Map<String, FavoriteInfo> =
     doc.select("td[data-added], td[data-id]").mapNotNull { cell ->
-        val url = cell.selectFirst("a[href]")?.absUrl("href")?.substringBefore('?')?.trimEnd('/') ?: return@mapNotNull null
+        val url = cell.selectFirst("a[href]")?.absUrl("href")?.albumUrl() ?: return@mapNotNull null
         url to FavoriteInfo(parseAgo(cell.attr("data-added"))?.let { now - it }, cell.attr("data-id").toLongOrNull())
     }.toMap()
 
@@ -111,16 +126,17 @@ fun FavoritesPage(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = bg, scrolledContainerColor = bg),
             scrollBehavior = behavior
         )
+        loader()
         val pull = rememberPullToRefreshState()
-        PullToRefreshBox(refreshing, { if (!busy) refresh() }, Modifier.fillMaxSize(), pull,
+        PullToRefreshBox(refreshing, refresh, Modifier.fillMaxSize(), pull,
+            enabled = !busy, threshold = 64.dp,
             indicator = {
                 PullToRefreshDefaults.Indicator(state = pull, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter),
                     containerColor = panel, color = accent)
             }) {
-            LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 12.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), list, overscrollEffect = null, contentPadding = PaddingValues(bottom = 12.dp)) {
                 item("status") {
                     Column {
-                        loader()
                         when {
                             failed && !refreshing -> TextButton(onClick = refresh, modifier = Modifier.padding(horizontal = 12.dp)) {
                                 Text(stringResource(R.string.retry_list))

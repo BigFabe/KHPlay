@@ -39,7 +39,7 @@ fun parseDetails(doc:Document, album:Album):AlbumDetails {
         ?.groupValues?.get(1).orEmpty()
     val detailed=album.withCoverFrom(doc).copy(name=name)
     val related=root.select(".related-albums a[href]").mapNotNull { link ->
-        val url=link.absUrl("href").substringBefore('?').trimEnd('/')
+        val url=link.absUrl("href").albumUrl()
         val title=link.text().trim()
         if(!url.startsWith("$BASE/game-soundtracks/album/") || url==album.url ||
             title.isBlank() || url.removePrefix("$BASE/game-soundtracks/album/").contains('/')) return@mapNotNull null

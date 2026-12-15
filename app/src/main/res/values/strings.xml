@@ -20,7 +20,7 @@
     <string name="next">Weiter</string>
     <string name="retry_album">Album erneut laden</string>
     <string name="remix">Neu mischen</string>
-    <string name="listen">Zum Reinhören</string>
+    <string name="listen">Alle Titel im Mix</string>
     <string name="search">Suche</string>
     <string name="search_label">Spiel oder Soundtrack</string>
     <string name="submit">Suchen</string>
@@ -52,12 +52,8 @@
     <string name="connection_error">Verbindung fehlgeschlagen · Erneut suchen</string>
     <string name="confirm_access">Bitte bestätige den Zugriff bei KHInsider.</string>
     <string name="random">Zufälligen Titel spielen</string>
-    <string name="mix">Dein Mix</string>
-    <string name="mix_play">Mix abspielen</string>
-    <string name="dawn">Morgenrot</string>
-    <string name="day">Sonnenpause</string>
-    <string name="dusk">Abendzauber</string>
-    <string name="night">Mondlicht</string>
+    <string name="mix">Mix</string>
+    <string name="mix_play">Mix mit „%1$s“ starten</string>
     <string name="last_hint">Mit Last.fm teilen, was gerade läuft, und gehörte Titel in deinem Profil speichern.</string>
     <string name="setup">Last.fm einrichten</string>
     <string name="api_info">Für die direkte Verbindung brauchst du einen Last.fm-API-Schlüssel und das zugehörige Shared Secret. Die Daten bleiben verschlüsselt auf diesem Gerät.</string>
@@ -87,9 +83,9 @@
     <string name="min_help">Kürzere Titel werden in der automatischen Abfolge und bei Shuffle übersprungen. Du kannst sie jederzeit in der Titelliste antippen und abspielen.</string>
     <string name="all_short">Alle Titel sind kürzer als deine Mindestlänge. Tippe auf einen Titel, um ihn abzuspielen.</string>
     <string name="recent">Zuletzt gehört</string>
-    <string name="history_hint">Die letzten 50 Titel werden auf diesem Gerät gespeichert.</string>
+    <string name="history_hint">Die letzten 50 Alben und 50 Titel werden auf diesem Gerät gespeichert.</string>
     <string name="clear_history">Hörverlauf löschen</string>
-    <string name="clear_hint">Alle zuletzt gehörten Titel auf diesem Gerät entfernen?</string>
+    <string name="clear_hint">Alle zuletzt gehörten Alben und Titel auf diesem Gerät entfernen?</string>
     <string name="clear">Löschen</string>
     <string name="startup_error">KHPlay wurde beim Start beendet</string>
     <string name="startup_info">Die Fehlerdetails unten bleiben auf deinem Gerät. Du kannst sie kopieren oder einen Screenshot machen. Beim Fortfahren laden die Online-Listen erst auf Anfrage.</string>
@@ -125,8 +121,6 @@
     <string name="winter">Winter</string>
     <string name="daytime">Tag</string>
     <string name="done_weather">Fertig</string>
-    <string name="cold_day">Winterlicht</string>
-    <string name="weather_day">Seestunde</string>
     <string name="overcast">Bedeckt</string>
     <string name="weather_time">Wetterdaten von %1$s Uhr</string>
     <string name="morning_light">Morgen</string>
@@ -134,4 +128,7 @@
     <string name="night_light">Nacht</string>
     <string name="sleep_cat">Schlafen gehen</string>
     <string name="watch_stars">Sterne schauen</string>
+    <string name="mix_loading">Mix wird geladen …</string>
+    <string name="one_track">1 Titel</string>
+    <string name="mix_shuffle">Nach dem ersten Titel geht es in zufälliger Reihenfolge weiter.</string>
 </resources>

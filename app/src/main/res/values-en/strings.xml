@@ -20,7 +20,7 @@
     <string name="next">Next</string>
     <string name="retry_album">Reload album</string>
     <string name="remix">New mix</string>
-    <string name="listen">Give these a listen</string>
+    <string name="listen">All tracks in the mix</string>
     <string name="search">Search</string>
     <string name="search_label">Game or soundtrack</string>
     <string name="submit">Search</string>
@@ -52,12 +52,8 @@
     <string name="connection_error">Connection failed · Try again</string>
     <string name="confirm_access">Please verify access on KHInsider.</string>
     <string name="random">Play a random track</string>
-    <string name="mix">Your mix</string>
-    <string name="mix_play">Play mix</string>
-    <string name="dawn">First light</string>
-    <string name="day">Sunshine</string>
-    <string name="dusk">Twilight</string>
-    <string name="night">Moonlight</string>
+    <string name="mix">Mix</string>
+    <string name="mix_play">Start mix with “%1$s”</string>
     <string name="last_hint">Share what is playing and save listened tracks to your Last.fm profile.</string>
     <string name="setup">Set up Last.fm</string>
     <string name="api_info">Direct integration requires a Last.fm API key and its shared secret. Credentials are encrypted on this device.</string>
@@ -87,9 +83,9 @@
     <string name="min_help">Shorter tracks are skipped in automatic playback and shuffle. You can still tap any track to play it.</string>
     <string name="all_short">All tracks are shorter than your minimum. Tap a track to play it.</string>
     <string name="recent">Recently played</string>
-    <string name="history_hint">Your 50 most recent tracks are stored on this device.</string>
+    <string name="history_hint">Your 50 most recent albums and 50 most recent tracks are stored on this device.</string>
     <string name="clear_history">Clear listening history</string>
-    <string name="clear_hint">Remove all recently played tracks on this device?</string>
+    <string name="clear_hint">Remove all recently played albums and tracks on this device?</string>
     <string name="clear">Clear</string>
     <string name="startup_error">KHPlay closed during startup</string>
     <string name="startup_info">The details below stay on your device. You can copy them or take a screenshot. Online lists will only load on request when you continue.</string>
@@ -125,8 +121,6 @@
     <string name="winter">Winter</string>
     <string name="daytime">Day</string>
     <string name="done_weather">Done</string>
-    <string name="cold_day">Winter light</string>
-    <string name="weather_day">Lakeside</string>
     <string name="overcast">Overcast</string>
     <string name="weather_time">Weather data from %1$s</string>
     <string name="morning_light">Morning</string>
@@ -134,4 +128,7 @@
     <string name="night_light">Night</string>
     <string name="sleep_cat">Go to sleep</string>
     <string name="watch_stars">Watch the stars</string>
+    <string name="mix_loading">Loading mix …</string>
+    <string name="one_track">1 track</string>
+    <string name="mix_shuffle">After the first track, the rest play in random order.</string>
 </resources>

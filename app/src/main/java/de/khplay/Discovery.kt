@@ -135,7 +135,7 @@ private fun ChartTabs(state:Discovery) {
 }
 
 @Composable
-private fun AlbumLine(album:Album, rank:Int?, select:(Album)->Unit) {
+internal fun AlbumLine(album:Album, rank:Int?, select:(Album)->Unit) {
     Row(Modifier.fillMaxWidth().clickable { select(album) }.padding(horizontal=20.dp,vertical=8.dp),
         verticalAlignment=Alignment.CenterVertically) {
         if(rank!=null) Label(rank.toString(),17,color=accent,mod=Modifier.width(38.dp))
@@ -159,6 +159,15 @@ private fun FeedStatus(state:Discovery,feed:Feed) {
     }
 }
 
+@Composable
+internal fun AlbumTile(a: Album, select: (Album) -> Unit) {
+    Column(Modifier.width(134.dp).clip(RoundedCornerShape(14.dp)).clickable { select(a) }) {
+        Cover(a,Modifier.size(134.dp))
+        Spacer(Modifier.height(8.dp))
+        Label(a.name,15,lines=2)
+    }
+}
+
 fun LazyListScope.discoveryRows(state:Discovery, open:(Feed)->Unit, select:(Album)->Unit) {
     item("new") {
         FeedHeader(stringResource(R.string.new_albums)) { open(Feed.Latest) }
@@ -166,11 +175,7 @@ fun LazyListScope.discoveryRows(state:Discovery, open:(Feed)->Unit, select:(Albu
         LazyRow(state=state.carousel,contentPadding=PaddingValues(horizontal=20.dp),
             horizontalArrangement=Arrangement.spacedBy(14.dp)) {
             items(state.entries[Feed.Latest].orEmpty().take(15), key={it.url}) { a ->
-                Column(Modifier.width(134.dp).clip(RoundedCornerShape(14.dp)).clickable { select(a) }) {
-                    Cover(a,Modifier.size(134.dp))
-                    Spacer(Modifier.height(8.dp))
-                    Label(a.name,15,lines=2)
-                }
+                AlbumTile(a,select)
             }
         }
     }

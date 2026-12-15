@@ -6,6 +6,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,11 +28,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import coil3.compose.AsyncImage
 
-enum class Scene(val art:Int,val bg:Color,val accent:Color,val title:Int) {
-    Dawn(R.drawable.dawn,Color(0xff382947),Color(0xffffc5ab),R.string.dawn),
-    Day(R.drawable.day,Color(0xff12363b),Color(0xffa4efcc),R.string.day),
-    Dusk(R.drawable.dusk,Color(0xff2a1c39),Color(0xffffb689),R.string.dusk),
-    Night(R.drawable.night,Color(0xff12152d),Color(0xffffda8d),R.string.night)
+enum class Scene(val art:Int,val bg:Color,val accent:Color) {
+    Dawn(R.drawable.dawn,Color(0xff382947),Color(0xffffc5ab)),
+    Day(R.drawable.day,Color(0xff12363b),Color(0xffa4efcc)),
+    Dusk(R.drawable.dusk,Color(0xff2a1c39),Color(0xffffb689)),
+    Night(R.drawable.night,Color(0xff12152d),Color(0xffffda8d))
 }
 val cream = Color(0xfffff5e5)
 val typeface = FontFamily(Font(R.font.nunito600),Font(R.font.nunito900,FontWeight.Black))
@@ -92,7 +94,9 @@ val Lake.sky get()=skyShade.compositeOver(when {
 private val skyShade = Color(0x65171532)
 private val Scene.upperSky get()=when(this) { Scene.Night -> Color(0xff131638); Scene.Dawn -> Color(0xff805997); Scene.Day -> Color(0xff4385c8); Scene.Dusk -> Color(0xff542d78) }
 
-@Composable fun Hero(scene:Scene,ready:Boolean,loading:Boolean,retry:()->Unit,play:()->Unit,random:()->Unit) {
+@Composable
+fun Hero(first: Song?, count: Int, shuffled: Boolean, loading: Boolean, tooShort: Boolean,
+         retry: () -> Unit, play: () -> Unit, tracks: () -> Unit, random: () -> Unit) {
     val lake = LocalLake.current
     Box {
         Landscape(lake)
@@ -103,29 +107,73 @@ private val Scene.upperSky get()=when(this) { Scene.Night -> Color(0xff131638); 
             Spacer(Modifier.width(6.dp))
             Label("KHPlay",26)
             Spacer(Modifier.weight(1f))
-            if(ready) Action(Icons.Rounded.Casino,stringResource(R.string.random),Modifier.background(Color(0x55171532),CircleShape),act=random)
+            lake.weather?.let {
+                Label("${it.celsius} °C · ${stringResource(it.sky.title)}",13,
+                    mod=Modifier.weight(3f,fill=false).background(Color(0x88171532),CircleShape)
+                        .padding(horizontal=10.dp,vertical=5.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            if(first!=null) Action(Icons.Rounded.Casino,stringResource(R.string.random),Modifier.background(Color(0x55171532),CircleShape),act=random)
         }
     }
     Row(Modifier.padding(horizontal=16.dp,vertical=6.dp).fillMaxWidth()
-        .background(Brush.horizontalGradient(listOf(panel,lerp(bg,accent,.19f))),RoundedCornerShape(26.dp))
-        .padding(start=18.dp,end=12.dp,top=10.dp,bottom=10.dp),verticalAlignment=Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            val conditions = lake.weather?.let { " · ${it.celsius} °C · ${stringResource(it.sky.title)}" }.orEmpty()
-            Label(stringResource(R.string.mix)+conditions,14,color=accent)
-            Label(stringResource(when {
-                scene != Scene.Day -> scene.title
-                lake.cold -> R.string.cold_day
-                lake.overcast -> R.string.weather_day
-                else -> scene.title
-            }),28)
-        }
-        val button=Modifier.size(54.dp).shadow(6.dp,CircleShape,spotColor=accent).background(accent,CircleShape)
-        when {
-            ready -> Action(Icons.Rounded.PlayArrow,stringResource(R.string.mix_play),button,bg,34,play)
-            loading -> Box(button,contentAlignment=Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(25.dp),color=bg,strokeWidth=3.dp)
+        .clip(RoundedCornerShape(22.dp))
+        .background(Brush.horizontalGradient(listOf(panel,lerp(bg,accent,.19f))))
+        .padding(end=10.dp),verticalAlignment=Alignment.CenterVertically) {
+        if (first != null) {
+            Row(Modifier.weight(1f).clickable(onClickLabel=stringResource(R.string.tracks),onClick=tracks)
+                .padding(11.dp),verticalAlignment=Alignment.CenterVertically) {
+                Cover(first.album,Modifier.size(58.dp))
+                Column(Modifier.weight(1f).padding(start=12.dp)) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Label(mixLabel(count),13,color=accent,mod=Modifier.weight(1f,fill=false))
+                        if(shuffled) Icon(Icons.Rounded.Shuffle,null,Modifier.padding(start=5.dp).size(14.dp),accent)
+                        Icon(Icons.Rounded.KeyboardArrowDown,null,Modifier.size(18.dp),accent)
+                    }
+                    Label(first.name,17,lines=2)
+                    Label(first.album.name,13,false,quiet)
+                }
             }
-            else -> Action(Icons.Rounded.Refresh,stringResource(R.string.retry_list),button,bg,28,retry)
+            Action(Icons.Rounded.PlayArrow,stringResource(R.string.mix_play,first.name),
+                Modifier.size(50.dp).background(accent,CircleShape),bg,32,play)
+        } else {
+            val text = when {
+                loading -> R.string.mix_loading
+                tooShort -> R.string.all_short
+                else -> R.string.retry_list
+            }
+            Label(stringResource(text),15,lines=4,mod=Modifier.weight(1f).padding(18.dp))
+            if (loading) CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp),strokeWidth=3.dp)
+            else if (!tooShort) Action(Icons.Rounded.Refresh,stringResource(R.string.retry_list),act=retry)
+        }
+    }
+}
+
+@Composable
+private fun mixLabel(count: Int) = stringResource(R.string.mix)+" · "+
+    if (count==1) stringResource(R.string.one_track) else stringResource(R.string.track_count,count)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MixTracks(songs: List<Song>, first: Int, shuffled: Boolean, dismiss: () -> Unit, play: (Int) -> Unit) {
+    ModalBottomSheet(onDismissRequest=dismiss,containerColor=bg) {
+        Heading(mixLabel(songs.size))
+        if (shuffled && songs.size>1) {
+            Label(stringResource(R.string.mix_shuffle),14,false,quiet,2,Modifier.padding(horizontal=20.dp))
+        }
+        LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            items(listOf(first)+songs.indices.filter { it!=first },key={songs[it].url}) { index ->
+                val song = songs[index]
+                Row(Modifier.fillMaxWidth().clickable { play(index) }.padding(horizontal=20.dp,vertical=8.dp),
+                    verticalAlignment=Alignment.CenterVertically) {
+                    Cover(song.album,Modifier.size(48.dp))
+                    Column(Modifier.weight(1f).padding(horizontal=12.dp)) {
+                        Label(song.name,16,color=if(index==first) accent else cream,lines=2)
+                        Label(song.album.name,14,false,quiet,2)
+                    }
+                    Label(song.time,13,false,quiet)
+                }
+            }
         }
     }
 }

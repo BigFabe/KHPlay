@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val options = remember { context.getSharedPreferences(OPTIONS,0) }
     val recent=rememberRecent(options)
+    val recentAlbums=rememberRecentAlbums(options)
     var showRecent by rememberSaveable { mutableStateOf(false) }
     val recentState=rememberLazyListState()
     val history=remember { mutableStateListOf<AlbumScreen>() }
@@ -212,6 +213,10 @@ class MainActivity : ComponentActivity() {
             listeningMix(cached,samples,listening,seed,minimum).ifEmpty { listening }
         }
     }
+    // Pick the first track once so shuffle cannot change it between preview and play.
+    val playable = remember(mix,minimum) { mix.filter { it.eligible(minimum) } }
+    val first = remember(playable,shuffled) { automaticStart(playable,0,shuffled) }
+    var preview by remember { mutableStateOf<Pair<List<Song>,Int>?>(null) }
     var failures by remember(seed) { mutableStateOf(emptySet<String>()) }
     val loadingFeeds = discovery.requested(Feed.Latest) || discovery.requested(discovery.chart)
     val canLoad = recommendations.ready && (!recovering || recommendations.revision>0)
@@ -252,11 +257,15 @@ class MainActivity : ComponentActivity() {
                         ::received)
                 }
                 tab==0 && discovery.detail!=null -> FeedPage(discovery,discovery.detail!!,::openAlbum)
-                tab==0 && showRecent -> RecentPage(recent,recentState,::play,::openAlbum) { showRecent=false }
+                tab==0 && showRecent -> RecentPage(recentAlbums,recentState,::openAlbum) { showRecent=false }
                 tab==0 -> LazyColumn(Modifier.background(LocalLake.current.sky).statusBarsPadding().background(bg),state=homeState) {
-                    item { Hero(scene,mix.isNotEmpty(),loading,::remix,{start(mix)},{start(mix.shuffled())}) }
-                    if(recent.isNotEmpty()) item("history") {
-                        RecentRow(recent,::play,::openAlbum) {
+                    item {
+                        Hero(first?.let { playable[it] },playable.size,shuffled,loading,mix.isNotEmpty(),
+                            retry=::remix,play={ if(first!=null) play(playable,first) },
+                            tracks={if(first!=null) preview=playable to first},random={start(mix.shuffled())})
+                    }
+                    if(recentAlbums.isNotEmpty()) item("history") {
+                        RecentRow(recentAlbums,::openAlbum) {
                             recentState.requestScrollToItem(0)
                             showRecent=true
                         }
@@ -364,6 +373,12 @@ class MainActivity : ComponentActivity() {
                     Label(listOf(stringResource(R.string.discover),stringResource(R.string.search),stringResource(R.string.favorites),stringResource(R.string.settings))[index],12,color=color)
                 }
             }
+        }
+    }
+    preview?.let { (songs,startIndex) ->
+        MixTracks(songs,startIndex,shuffled,dismiss={preview=null}) { index ->
+            preview=null
+            play(songs,index)
         }
     }
     AnimatedVisibility(expanded && current!=null,enter=slideInVertically { it },exit=slideOutVertically { it }) {

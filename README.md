@@ -18,7 +18,8 @@ KHPlay bevorzugt den als aktuell markierten Ort und verwendet sonst den ersten �
 
 ## Musik hören
 
-- Entdecke Neuerscheinungen, zwei Top-100-Listen und ähnliche Alben. Unter „Zuletzt gehört“ findest du die letzten 50 unterschiedlichen Titel. Der Verlauf bleibt auf dem Gerät.
+- Entdecke Neuerscheinungen, zwei Top-100-Listen und ähnliche Alben. Unter „Zuletzt gehört“ findest du die letzten 50 unterschiedlichen Alben. Ein Tipp auf ein Cover öffnet das Album. Der Verlauf bleibt auf dem Gerät.
+- Die Mixkarte zeigt den ersten Titel und das Album. Tippe auf die Karte für die Titelliste oder auf Play, um den Mix direkt zu starten.
 - Streame bevorzugt in FLAC oder wähle MP3. Der begrenzte Audio-Cache verwaltet sich automatisch. Die App hat keine Downloadfunktion.
 - Steuere die Musik im Hintergrund und auf dem Sperrbildschirm. Tippe im Miniplayer auf das Cover, um zum Album zu gelangen.
 - Stelle eine Mindestlänge für die automatische Wiedergabe und Shuffle ein. Kürzere Titel kannst du weiterhin manuell auswählen.

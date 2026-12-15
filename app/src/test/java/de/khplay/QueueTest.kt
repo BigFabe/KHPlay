@@ -34,6 +34,16 @@ class QueueTest {
         }
     }
 
+    @Test fun albumHistoryKeepsTheLatestOccurrenceAndFiftyDistinctAlbums() {
+        val albums = (0..60).map { Album("Album $it","https://example.org/$it") }
+        val replay = albums[3].copy(name="Updated",url=albums[3].url+"/")
+        val history = recentAlbums(listOf(replay)+albums)
+        assertEquals(50,history.size)
+        assertEquals(replay,history.first())
+        assertFalse(albums[3] in history)
+        assertEquals(albums[49],history.last())
+    }
+
     @Test fun recentSongsAreUniqueAndBounded() {
         val recent=(0..60).map { songs.first().copy(url="song-$it") }
         val replay=recent[4]

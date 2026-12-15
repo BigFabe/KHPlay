@@ -7,6 +7,7 @@ android {
     compileSdk = 37
     defaultConfig {
         applicationId = "de.khplay"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("releaseCode").orNull?.toInt() ?: 11
@@ -17,6 +18,8 @@ android {
 }
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.5.2")
+    testImplementation("org.json:json:20240303")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.material3:material3:1.5.0")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")

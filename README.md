@@ -1,12 +1,20 @@
 # KHPlay
 
-KHPlay ist ein inoffizieller Android-Player für Videospielmusik von [KHInsider](https://downloads.khinsider.com/). Auf der Startseite wechselt die animierte Landschaft mit der Tageszeit.
+KHPlay ist ein inoffizieller Android-Player für Videospielmusik von [KHInsider](https://downloads.khinsider.com/). Auf der Startseite wechselt die animierte Landschaft mit Tageszeit, Jahreszeit und auf Wunsch dem Wetter vor Ort.
 
 ## Installation
 
 Lade die signierte APK aus dem [aktuellen Release](https://github.com/BigFabe/KHPlay/releases/latest) und öffne sie auf einem Gerät mit Android 8.0 oder neuer. Die Datei mit der Endung `.sha256` enthält die Prüfsumme.
 
 Die Debug-Version hat eine andere Signatur. Wer sie bereits nutzt, muss sie vor dem Wechsel zur Release-Version deinstallieren. Dabei gehen lokale Einstellungen, Anmeldungen und Hörverlauf verloren. Spätere Release-Versionen lassen sich direkt als Update installieren.
+
+## Wetter am See
+
+Unter **Einstellungen → Wetter am See → Wettervorschau** kannst du Wetter, Jahreszeit und Tageszeit ausprobieren. Für die Polarlichter wähle „Klar“ oder „Frost“ und „Nacht“. Sie sind ein künstlerischer Effekt.
+
+Für das Wetter am eigenen Standort brauchst du [Breezy Weather](https://github.com/breezy-weather/breezy-weather). Richte dort den aktuellen Standort ein und aktiviere unter „Datenaustausch mit anderen Apps“ die Gadgetbridge-Freigabe für KHPlay. Aktualisiere das Wetter in Breezy Weather. KHPlay zeigt unter „Wetter am See“ den Stand der letzten Meldung an.
+
+KHPlay bevorzugt den als aktuell markierten Ort und verwendet sonst den ersten übermittelten Ort. Bei älteren Breezy-Versionen solltest du den aktuellen Standort an die erste Stelle setzen. KHPlay speichert weder Ortsnamen noch Koordinaten und benötigt keine Standortberechtigung. Ohne Meldung oder nach drei Stunden ohne frische Daten richten sich die Szenen nach Kalender und Gerätezeit.
 
 ## Musik hören
 

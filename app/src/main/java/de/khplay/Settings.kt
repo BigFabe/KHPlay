@@ -79,6 +79,7 @@ fun SettingsPage(options: SharedPreferences, account: @Composable () -> Unit) {
         }
         Hint(if(mp3) R.string.mp3_hint else R.string.flac_hint)
         MinimumLength(options)
+        WeatherSettings()
         Label(stringResource(R.string.cache_size),18,mod=Modifier.padding(top=20.dp,bottom=9.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(panel).padding(4.dp)) {
             sizes.chunked(5).forEach { row ->
@@ -240,5 +241,90 @@ private fun MinimumLength(options:SharedPreferences) {
                 editing=false
             }) { Text(localizedStrings.getString(R.string.save)) }
         },dismissButton={TextButton(onClick={editing=false}) { Text(localizedStrings.getString(R.string.cancel)) }})
+    }
+}
+
+@Composable
+private fun WeatherSettings() {
+    val live = LocalLake.current.weather
+    var preview by remember { mutableStateOf(false) }
+    Label(stringResource(R.string.weather_title),18,mod=Modifier.padding(top=20.dp,bottom=6.dp))
+    if (live == null) {
+        Label(stringResource(R.string.no_weather),14,color=accent,lines=2)
+    } else {
+        val time = java.time.Instant.ofEpochSecond(live.time).atZone(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+        Label("${live.celsius} °C · ${stringResource(live.sky.title)} · ${live.wind} km/h",15,color=accent)
+        Label(stringResource(R.string.weather_time,time),14,false,quiet)
+    }
+    Label(stringResource(R.string.weather_hint),14,false,quiet,12,Modifier.padding(top=6.dp))
+    TextButton(onClick={ preview=true }) { Text(stringResource(R.string.weather_preview)) }
+    if (preview) WeatherPreview { preview=false }
+}
+
+private data class Sample(val title: Int,val code: Int,val temp: Int,val wind: Int,val cover: Int,val season: Season)
+
+@Composable
+private fun WeatherPreview(close: () -> Unit) {
+    val samples = remember { listOf(
+        Sample(R.string.frost,800,-6,5,0,Season.Winter),
+        Sample(R.string.snow,600,-2,10,100,Season.Winter),
+        Sample(R.string.rain,500,12,18,96,Season.Spring),
+        Sample(R.string.fog,741,6,3,100,Season.Autumn),
+        Sample(R.string.heat,800,36,3,0,Season.Summer),
+        Sample(R.string.overcast,804,11,26,100,Season.Autumn),
+        Sample(R.string.storm,211,18,47,100,Season.Summer),
+        Sample(R.string.windy,771,16,45,38,Season.Autumn),
+        Sample(R.string.clear_sky,800,20,7,5,Season.Spring)
+    ) }
+    var sample by remember { mutableStateOf(samples.first()) }
+    var phase by remember { mutableStateOf(Scene.Day) }
+    var season by remember { mutableStateOf(sample.season) }
+    val weather = Weather(0,sample.temp,sample.code,sample.cover,sample.wind,0,0,false)
+    var stargazing by remember { mutableStateOf(true) }
+    val clearNight = phase == Scene.Night && weather.sky == Sky.Clear && weather.wind < 20
+    val lake = Lake(phase,season,weather,202,if(phase!=Scene.Day) 73 else if(season==Season.Winter) 56 else 36,
+        clearNight && stargazing)
+    androidx.compose.ui.window.Dialog(onDismissRequest=close,
+        properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+        Column(Modifier.padding(12.dp).widthIn(max=530.dp).clip(RoundedCornerShape(24.dp)).background(bg)
+            .verticalScroll(rememberScrollState())) {
+            Landscape(lake)
+            Column(Modifier.padding(horizontal=16.dp,vertical=10.dp)) {
+                Label(stringResource(R.string.weather_preview),20)
+                Hint(R.string.weather_demo)
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    samples.forEach { item ->
+                        FilterChip(item==sample,onClick={ sample=item; season=item.season },
+                            label={ Text(stringResource(item.title)) })
+                    }
+                }
+                PreviewRow(listOf(R.string.winter,R.string.spring,R.string.summer,R.string.autumn),season.ordinal) {
+                    season=Season.entries[it]
+                }
+                PreviewRow(listOf(R.string.morning_light,R.string.daytime,R.string.evening_light,R.string.night_light),phase.ordinal) {
+                    phase=Scene.entries[it]
+                }
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                    if (clearNight) {
+                        TextButton(onClick={ stargazing=!stargazing }) {
+                            Text(stringResource(if(stargazing) R.string.sleep_cat else R.string.watch_stars))
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick=close) { Text(stringResource(R.string.done_weather)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewRow(labels: List<Int>, selected: Int, pick: (Int) -> Unit) {
+    FlowRow(Modifier.padding(top=6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        labels.forEachIndexed { index, id ->
+            FilterChip(selected==index,onClick={pick(index)},label={Text(stringResource(id))})
+        }
     }
 }

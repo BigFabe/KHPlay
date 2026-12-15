@@ -72,15 +72,6 @@ def sky():
     )
     fade(0, 60, upper, middle)
     fade(60, 104, middle, horizon)
-    if phase == NIGHT:
-        # A folded ribbon of northern lights.
-        for x in range(84, W):
-            edge = round(31 + 9 * sin(x / 23) + 4 * sin(x / 12))
-            strength = min(1, (x - 84) / 57) * (0.36 + 0.10 * cos(x / 6) + rng.random() * 0.09)
-            for y in range(1, edge):
-                base = mix(upper, middle, y / 60)
-                light = mix("#7963ea", "#4fe6c0", y / edge)
-                box(x, y, 1, 1, mix(base, light, strength * (y / edge) ** 2))
     if dark:
         for i in range(132 if phase == NIGHT else 44):
             x, y = rng.randrange(W), rng.randrange(3, 68)
@@ -88,22 +79,10 @@ def sky():
                 continue
             spark(x, y, int(i % 11 == 0), rng.choice([rim, "#fde4c1", "#bbadfc"]))
 
-    sy = (75, 43, 76, 51)[phase]
-    sun = ("#fff7cb", "#fffbc5", "#ffed9f", "#fff4d0")[phase]
-    for x in range(169, 236):
-        for y in range(sy - 33, sy + 34):
-            r = round(((x - 202) ** 2 + (y - sy) ** 2) ** 0.5)
-            if 19 <= r <= 33:
-                old = "#{:02x}{:02x}{:02x}".format(*image.getpixel((x, y))[:3])
-                box(x, y, 1, 1, mix(old, sun, ((35 - r) // 4) * 0.06))
-    oval(202, sy, 19, 19, sun)
-    if phase == NIGHT:
-        for x, y, r in [(192, 54, 3), (196, 60, 2), (190, 49, 1), (211, 43, 3), (206, 41, 1), (213, 55, 2)]:
-            oval(x, y, r, r, "#ffdaac")
-    if phase == DAY:
-        for i in range(12):
-            dx, dy = cos(i * pi / 6), sin(i * pi / 6)
-            line([(202 + round(dx * r), sy + round(dy * r)) for r in (23, 26)], sun)
+    # Sky, clouds and terrain are separate so a storm can hide the sun
+    # without obscuring the mountain silhouettes.
+    image.save(DRAWABLE / f"{NAMES[phase]}_sky.png")
+    image.paste(0, (0, 0, W, H))
     for x, y, w in [(8, 55, 38), (91, 65, 41), (165, 52, 21), (261, 44, 37), (227, 77, 29), (30, 77, 38)]:
         # Sunlit caps and broken edges on the undersides of cloud banks.
         for i in range(11):
@@ -114,9 +93,8 @@ def sky():
         box(x - w - 6, y, w * 2 + 11, 3, cloud)
         for i in range(7):
             box(x + rng.randint(-w - 12, w), y + rng.randint(3, 8), rng.randint(4, 26), 1, rim)
-    if phase in (DAWN, DUSK):
-        for x, y, w in [(182, 79, 18), (195, 84, 38), (213, 75, 14), (189, 87, 28)]:
-            box(x, y, w, 1, rim)
+    image.save(DRAWABLE / f"{NAMES[phase]}_clouds.png")
+    image.paste(0, (0, 0, W, H))
 
 
 def pine(x, y, h, shade, edge):
@@ -134,6 +112,11 @@ def pine(x, y, h, shade, edge):
             if h > 42:
                 line([(x, top + 3), (x + side * (r - 1), top + h // 4)], edge)
                 line([(x, top + 4), (x + side * (r - 1), top + h // 4 + 1)], edge)
+            if winter and h > 25:
+                tip = (x + side * (r - 1), top + h // 4)
+                line([(x, top), tip], frost if side < 0 else blue)
+                if season == "snow":
+                    poly([(x, top), tip, (x, top + h // 9)], frost if side < 0 else blue)
 
 
 def mountains():
@@ -229,6 +212,8 @@ def lake():
     top, bottom, pale = palette(
         "f8ae99 774575 ffe1aa", "81e0e0 216187 e5ffff", "ff9963 62326c ffde86", "796cb2 25255a ffe7be"
     )
+    if winter:
+        top, bottom = mix(top, blue, .65), mix(bottom, deep, .45)
     fade(118, 166, top, bottom)
     for y in range(118, 161):
         for i in range(9):
@@ -289,6 +274,16 @@ def cabin():
     poly([(50, 105), (64, 85), (79, 105)], wood)
     for j in range(3):
         line([(44, 103 + j), (64, 78 + j), (84, 103 + j)], (shine, tile, roof)[j])
+    if winter:
+        for i in range(3 if season == "snow" else 1):
+            line([(44, 102+i), (64, 77+i), (105, 77+i), (120, 101+i)], frost)
+            line([(64, 77+i), (84, 102+i), (119, 102+i)], blue)
+        if season == "snow":
+            poly([(65, 78), (104, 78), (117, 98), (83, 98)], frost)
+            for x in range(84, 118, 3):
+                box(x, 98, 3, 1 + x % 4, blue)
+        for x in (86, 93, 95, 107, 114):
+            box(x, 103, 1, 2+x%4, frost)
     for x in (56, 74):
         box(x, 101, 2, 6, roof)
     oval(64, 97, 6, 6, trim)
@@ -365,13 +360,16 @@ def shore():
         box(x, 136, 5, 8, ink)
         box(x, 136, 5, 2, path)
 
+    if dark:
+        return
     # A plaid blanket folds over the edge of the jetty.
+    checks = ("#304675", "#557baa", "#c2eeff") if winter else ("#963c50", "#e36a56", "#ffd099")
     for j in range(7):
         for i in range(24):
             shade = (i % 6 < 2) + (j in (1, 2, 5))
-            box(130 + i, 139 + j, 1, 1, ("#963c50", "#e36a56", "#ffd099")[shade])
+            box(130 + i, 139 + j, 1, 1, checks[shade])
     for x in range(131, 154, 3):
-        box(x, 146, 1, 2, "#ffc68c")
+        box(x, 146, 1, 2, checks[2])
     stamp(158, 130, ".cccccc.. .cbbbbccc .ccccc..c .cccccccc .cssssc.. ..cccc...",
           {"c": cream, "b": ink, "s": "#e79360"})
 
@@ -388,6 +386,19 @@ def foreground():
         box(x, y, 1, H - y, ink)
         if rng.random() < 0.64:
             line([(x, y), (x + rng.randint(-3, 3), y - rng.randint(1, 6))], ink)
+    if winter:
+        # Frost follows the bank, leaving the water open on clear days.
+        for x in range(W):
+            y = round(162 + 5 * sin(x / 25) - max(0, 68 - x) * .24 - max(0, x - 214) * .29)
+            box(x, y, 1, 2 if season == "snow" else 1, blue)
+            if x % 8 < 5:
+                box(x, y, 1, 1, frost)
+        for x, y in [(17, 148), (42, 154), (76, 158), (235, 155), (272, 145)]:
+            for i in range(6):
+                a, b = rng.randint(-9, 9), rng.randint(4, 15)
+                line([(x, y), (x+a, y-b)], blue)
+                oval(x+a, y-b, 2, 1, "#e65a53" if i % 2 else frost)
+        return
     for x, y in [(184, 155), (193, 160), (223, 151), (229, 147)]:
         oval(x, y, 5, 1, tree)
         box(x - 3, y - 1, 5, 1, grass)
@@ -439,8 +450,29 @@ def foreground():
         )
 
 
-def background(hour):
+def deciduous(x, y):
+    # A flowering cherry in spring, copper leaves in autumn, bare twigs in winter.
+    for side in (-1, 1):
+        for i in range(3):
+            a, b = x + side * (8 + 4*i), y - 52 + i*9
+            line([(x, y-15), (x+side*5, b+11), (a, b), (a+side*2, b-8)], deep)
+            line([(a, b), (a+side*7, b-5)], deep)
+            if winter:
+                line([(a, b-1), (a+side*7, b-6)], blue)
+                continue
+            for _ in range(16):
+                u, v = a+rng.randint(-9,9), b+rng.randint(-8,8)
+                oval(u, v, 5, 4, tree)
+                oval(u, v-2, 5, 3, flower if v < b else grass)
+                box(u-2, v-5, 4, 1, leaf)
+    box(x-1, y-37, 3, 37, deep)
+
+
+def background(hour, style):
     global phase, dark, rng, image, pen, ink, deep, tree, grass, leaf, flower, path, window, cream
+    global season, winter, frost, blue
+    season = style
+    winter = season in ("winter", "snow")
     phase = hour
     dark = hour in (DUSK, NIGHT)
     ink, deep, tree, grass, leaf, flower, path, window, cream = palette(
@@ -449,13 +481,34 @@ def background(hour):
         "2a1c39 412040 59254e 893953 e7774d ff9861 b6564b ffde63 fff6b0",
         "12152d 1b2041 252855 363e78 5869a1 c885ff 784169 ffb54b fff5c2",
     )
+    frost, blue = palette("fff2e1 bcb8d8", "f0fbff 9cc5de", "ffd6ba b283a5", "c4c9ff 656ba0")
+    if winter:
+        if phase == DAY:
+            ink = "#183043"
+        deep, tree, grass, leaf, flower = palette(
+            "45385b 635782 978cac d5d0e7 cb6681", "233959 385978 7898b0 bdd9ed dd6561",
+            "403055 634269 926482 c490a0 ef8361", "1a2243 2b3763 46578e 818fbe cc5471")
+        if season == "snow":
+            grass, leaf = blue, frost
+        window = "#ffca62"
+    elif season in ("spring", "autumn"):
+        colors = ("487a69 ffaac5 ffe3df" if season == "spring" else "ac4937 e98136 ffd16b").split()
+        grass, flower, leaf = [mix("#"+c, ink, (.18, 0, .28, .54)[phase]) for c in colors]
     image = Image.new("RGBA", (W, H))
     pen = ImageDraw.Draw(image)
-    rng = Random(21)
-    sky()
+    if season == "summer":
+        rng = Random(21)
+        sky()
     rng = Random(31)
     mountains()
+    if season == "summer":
+        image.save(DRAWABLE / f"{NAMES[phase]}_peaks.png")
+    image.paste(0, (0, 0, W, H))
     lake()
+    if season != "summer":
+        deciduous(259, 126)
+        deciduous(26, 117)
+        rng = Random(45)
     shore()
     foreground()
     return image
@@ -466,7 +519,53 @@ def background(hour):
 FRAMES = 192
 
 
+WOOL = {"k": "#381f40", "r": "#d43146", "p": "#fa5960", "b": "#85223f",
+        "c": "#fff3c9", "s": "#e9ab8a", "t": "#278891", "d": "#195374"}
+
+
+def winter_coat(t):
+    # The pompom bobs with the listener's head. Leave the gold earcups exposed.
+    head = 120 - int(t % 48 < 11)
+    stamp(134, head - 6, """
+        ......kkk......
+        .....kccck.....
+        .....kccsk.....
+        ....kkssskk....
+        ...kppprrrbk...
+        ..kpprrrrrrbk..
+        ..kprcrrcrrbk..
+        .kprcrccrcrrbk.
+        .krrrrrrrrrbbk.
+        kccccccccccccsk
+        kcsscsscsscsssk
+        .kkkkkkkkkkkkk.
+    """, WOOL)
+    stamp(134, 132, """
+        ..krrrrrrrrbk..
+        .kpppccrrccrbk.
+        .krrrrrrrrrbbk.
+        .kttdddddddddk.
+        .ktttttttttddk.
+        .kddttttttdddk.
+        .ksccccccccssk.
+        ..kkkkkkkkkkk..
+    """, WOOL)
+    for i in range(9):
+        y = 133 - round((1.5 + sin(t*tau/24 - i*.45))*i/5)
+        box(147+i, y, 1, 4, WOOL["k"])
+        box(147+i, y+1, 1, 2, WOOL["c" if i in (3, 6, 8) else "r"])
+    yield "coat"
+
+
 def cat(t):
+    if phase == NIGHT:
+        for i in range(24):
+            for j in range(7):
+                shade = (i % 6 < 2) + (j in (1, 2, 5))
+                box(130+i,139+j,1,1,("#503871", "#92609a", "#ffe4c1")[shade])
+        stamp(158,130,".cccccc.. .cbbbbccc .ccccc..c .cccccccc .cssssc.. ..cccc...",
+              {"c": cream, "b": ink, "s": "#e79360"})
+        yield
     # The listener on the jetty wears the same gold headphones at every hour.
     x, y = 134, 120
     fur, patch, paw = "#f79347", "#c75d3e", "#ffe4af"
@@ -540,6 +639,111 @@ def cat(t):
                 {"n": cream if i == 0 else "#ffad6e"},
             )
             yield
+
+
+def home(t):
+    # A lit bay window with curtains and a wide cushion on the sill.
+    box(78, 104, 35, 23, ink)
+    box(80, 105, 31, 20, "#b34042")
+    for j in range(17):
+        box(82, 106+j, 27, 1, mix("#ffae4f", "#fff1ac", j/17))
+    for x, side in ((80, 1), (110, -1)):
+        for y in range(17):
+            w = 3 + abs(y-10)//2
+            line([(x,106+y),(x+w*side,106+y)], "#8c314a")
+            box(x+(w-1)*side,106+y,1,1,"#e35e49")
+        box(x if side == 1 else x-3, 116, 4, 2, cream)
+    oval(95, 122, 12, 2, "#d94e54")
+    box(77, 124, 37, 3, ink)
+    box(78, 124, 35, 1, "#ffe199")
+    yield
+
+    fur = {"k":"#46203b", "o":"#ff9345", "s":"#c35436", "c":"#ffe9b9",
+           "p":"#f37663", "y":"#ffcd42"}
+    if phase == DUSK:
+        stamp(86, 106, """
+            ......kkkkkk......
+            ....kkyyyyyykk....
+            ...kyykkkkkkyyk...
+            ..kkk........kkk..
+            ..kok........kok..
+            ..koook....koook..
+            ..kokkkkkkkkkkok..
+            ..koosoosoosoook..
+            .kkooooooooooookk.
+            kykookooooookookyk
+            kykookoocccokookyk
+            kykopoockkccopokyk
+            .kkcooccccccoockk.
+            ...kkcccccccckk...
+            ....kkkkkkkkkk....
+        """, fur)
+        if t % 40 in (12, 13):
+            for x in (91, 98):
+                box(x, 115, 1, 1, fur["o"])
+                box(x-1, 116, 3, 1, fur["k"])
+        for x in (88, 97):
+            stamp(x,120,".kkkk. kcccck .kkkk.",fur)
+        yield
+        a = t % 24
+        if a < 16:
+            stamp(105, 109-a//2, "..kk ..kk ..k. kkk. kk..",{"k":ink})
+            yield
+    else:
+        # The back rises a pixel on each breath, independently of the face.
+        oval(99, 118, 7, 4 + int(t%32 < 14), fur["k"])
+        oval(99, 118, 6, 3 + int(t%32 < 14), fur["o"])
+        stamp(84, 112, """
+            .k.......k...
+            .kok....kok..
+            .kookkkkook..
+            .koosoosook..
+            kooooooooook.
+            kokkkookkkok.
+            kcooockcoock.
+            .kcccccccck..
+            ..kkkkkkkk...
+        """,fur)
+        stamp(90,119,"....kkkkkkkkk.. ..kkccosoososkk .kcccoooosooook ..kkkkkkkkkkkk.",fur)
+        yield
+        for i in (0, 1):
+            a = (t + 16*i)%32
+            if a < 24:
+                stamp(97+a//4, 111-a//3, "kkkk ...k ..k. .k.. kkkk",{"k":ink})
+                yield
+
+    # A lantern and its broken reflection take the listener's place on the pier.
+    glow = 64 + round(14*sin(t*tau/16))
+    oval(140,132,11,10,(255,148,52,glow))
+    stamp(135,123,"...kkkk... ..k....k.. ..k....k.. .kkkkkkkk. kkkkkkkkkk .kooooook. .koyyyyok. .koyccyok. .koyccyok. .koyccyok. .koyyyyok. .kooooook. .kkkkkkkk. kkkkkkkkkk",
+          {"k":ink,"o":"#ff792f","y":"#ffbd42","c":cream})
+    box(134,137,12,3,ink)
+    yield
+    for i in range(4):
+        box(139+round(sin(t*pi/16+i)*3),149+i*3,6-i,1,"#ffc465")
+    yield
+
+
+def fishing(t):
+    # A nibble tugs on the line twice per loop.
+    bite = max(0, 4-abs(t%96-72))
+    tip = 107 + round(sin(t*pi/16)) + bite
+    line([(146,135), (158,118), (166,110), (177,tip)], ink)
+    line([(146,134), (158,117), (166,109), (177,tip-1)], "#e19050")
+    line([(146,135), (152,127)], ink)
+    oval(150,129,2,2,ink)
+    box(149,128,2,2,cream)
+    box(146,131,4,3,"#ffab56")
+    yield "fishing"
+    x = 181 + round(2*sin(t*pi/24))
+    y = 143 + round(sin(t*pi/8)) + bite
+    line([(177,tip),(x,130),(x,y-2)], "#fff5d5ad")
+    box(x-1,y-3,3,3,"#fa4a42")
+    box(x-1,y,3,2,cream)
+    r = (t//2)%8
+    box(x-r-2,y+2,3,1,"#d9faff")
+    box(x+r,y+2,3,1,"#d9faff")
+    yield "fishing"
 
 
 def ripples(t):
@@ -670,8 +874,8 @@ def ducks(t):
 
 
 def morning(t):
-    yield from birds(t)
-    yield from ducks(t)
+    yield from fair_weather(birds(t))
+    yield from fair_weather(ducks(t))
     for i in range(3):
         a = t * tau / FRAMES + i * 2
         x = round(134 + i * 36 + sin(a) * 14)
@@ -718,8 +922,13 @@ def sailboat(t):
     yield
 
 
+def fair_weather(actor):
+    for _ in actor:
+        yield "fair"
+
+
 def afternoon(t):
-    yield from balloon(t)
+    yield from fair_weather(balloon(t))
     # A rabbit occasionally peeks over the fence.
     lift = (0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1)[t // 6 % 16]
     stamp(
@@ -740,7 +949,9 @@ def afternoon(t):
         {"c": cream, "p": "#de8069", "k": ink},
     )
     yield
-    yield from sailboat(t)
+    for _ in sailboat(t):
+        yield "boat"
+    yield from fishing(t)
     for i in range(4):
         a = tau * t / FRAMES * 4 + i
         x = (39, 92, 245, 65)[i] + round(7 * sin(a))
@@ -750,16 +961,16 @@ def afternoon(t):
             box(x + side * r - 1, y - 2, 2, 3, cream if i % 2 else "#ffc733")
             box(x + side * (r - 1) - 1, y + 1, 2, 2, "#fd6b44")
         box(x, y, 1, 3, ink)
-        yield
+        yield "fair"
 
 
 def lights(t):
     for j in range(2):
         x = 28 if j == 0 else 114
-        y = 92 if j == 0 else 104
+        y = 92 if j == 0 else 99
         w = 24 if j == 0 else 51
         if j == 1:
-            box(x + w, y, 2, 30, ink)
+            box(x + w, y, 2, 35, ink)
         for i in range(w + 1):
             b = y + round(6 * sin(pi * i / w))
             box(x + i, b, 1, 1, ink)
@@ -803,7 +1014,7 @@ def evening(t):
         if a < 14:
             oval(x, y, 1 + a // 5, 1 + a // 4, "#ffad46")
             box(x - 1, y - 1, 2, 2, cream)
-            yield
+            yield "fair"
             continue
         oval(x, y, 6, 7, "#ffac4922")
         stamp(
@@ -812,8 +1023,8 @@ def evening(t):
             ".ooooo. orrrrro oryyyro oryyyro oryyyro orcccro .oyyyo. ..kkk..",
             {"o": "#ff7843", "r": "#ff9f3c", "y": "#ffe364", "c": cream, "k": ink},
         )
-        yield
-    yield from fish(t)
+        yield "fair"
+    yield from fair_weather(fish(t))
 
 
 def fish(t):
@@ -883,10 +1094,10 @@ def midnight(t):
                 ink,
             )
         box(x - 1, y - 1, 3, 4, ink)
-        yield
+        yield "fair"
     for x, y in [(117, 21), (149, 31), (227, 18), (75, 51), (184, 11), (242, 62)]:
         spark(x, y, (0, 1, 2, 1, 0, 0, 0, 0)[(t // 3 + x) % 8], cream)
-        yield
+        yield "stars"
     a = (t - 12) % 96
     if a < 20:
         x = 197 - a * 4
@@ -894,7 +1105,7 @@ def midnight(t):
         for j in range(min(a, 7, 20 - a)):
             line([(x + j * 4, y - j * 2), (x + j * 4 + 3, y - j * 2 - 1)], mix(cream, "#7374ba", j / 7))
         spark(x, y, 1, cream)
-        yield
+        yield "stars"
     # Little boat with a lantern.
     x = 211 + round(4 * sin(t * tau / FRAMES))
     y = 138 + round(sin(t * pi / 12))
@@ -908,16 +1119,23 @@ def midnight(t):
     box(x - 14, y + 1, 20, 1, path)
     for j in range(3):
         box(x - 9 + round(sin(j + t * pi / 8) * 2), y + 6 + j * 2, 7 - j, 1, "#ffcd72")
-    yield
+    yield "fair"
 
 
 def export(hour, name):
     global image, pen
-    base = background(hour)
-    base.convert("RGB").save(DRAWABLE / f"{name}.png")
+    for style in ("spring", "autumn", "winter", "snow", "summer"):
+        base = background(hour, style)
+        suffix = "" if style == "summer" else "_" + style
+        base.save(DRAWABLE / f"{name}{suffix}.png")
     directory = MAIN / "assets/lake"
     directory.mkdir(exist_ok=True)
-    actors = [smoke, mill, train, ripples, cat, (morning, afternoon, evening, midnight)[hour]]
+    actors = [smoke, mill, train, ripples]
+    if dark:
+        actors.append(home)
+    if hour != DUSK:
+        actors.extend([cat, winter_coat])
+    actors.append((morning, afternoon, evening, midnight)[hour])
     sprites = {}
     frames = []
     image = Image.new("RGBA", (W, H))
@@ -925,15 +1143,17 @@ def export(hour, name):
     for t in range(FRAMES):
         frame = []
         for actor in actors:
-            for _ in actor(t):
+            for kind in actor(t):
                 bounds = image.getbbox()
                 if bounds:
                     sprite = image.crop(bounds)
-                    key = (sprite.size, sprite.tobytes())
+                    group = kind or {home: "inside", cat: "jetty"}.get(actor, "always")
+                    key = (group, sprite.size, sprite.tobytes())
                     index = len(sprites)
                     if key not in sprites:
-                        sprites[key] = (index, sprite)
-                    frame.extend([sprites[key][0], *bounds[:2]])
+                        sprites[key] = (index, sprite, group)
+                    index = sprites[key][0]
+                    frame.extend([index, *bounds[:2]])
                     image.paste(0, bounds)
         frames.append(frame)
 
@@ -941,19 +1161,92 @@ def export(hour, name):
     # because the Android renderer samples the atlas with nearest neighbour.
     rects = [None] * len(sprites)
     x = y = height = 0
-    for index, sprite in sorted(sprites.values(), key=lambda p: -p[1].height):
+    for index, sprite, group in sorted(sprites.values(), key=lambda p: -p[1].height):
         if x + sprite.width > 512:
             x, y = 0, height
-        rects[index] = [x, y, *sprite.size]
+        rects[index] = [x, y, *sprite.size, group]
         height = max(height, y + sprite.height)
         x += sprite.width
     atlas = Image.new("RGBA", (512, height))
-    for index, sprite in sprites.values():
+    for index, sprite, _ in sprites.values():
         atlas.paste(sprite, rects[index][:2])
     atlas.save(directory / f"{name}.png")
     (directory / f"{name}.json").write_text(
-        json.dumps({"sprites": rects, "frames": frames}, separators=(",", ":")) + "\n"
+        json.dumps({"sprites": rects, "frames": frames},
+                   separators=(",", ":")) + "\n"
     )
+
+
+def aurora():
+    # Periodic edges keep the folds continuous as they drift across the sky.
+    rand = Random(23)
+    ribbons = Image.new("RGBA", (W, 128))
+    for band, (top, fringe) in enumerate([((91, 87, 222), (201, 111, 255)), ((56, 90, 215), (76, 254, 185))]):
+        for x in range(W):
+            a = tau*x/W
+            fold = sin(3*a + 1.1*sin(2*a) + band)
+            edge = round(31 + 8*band + 8*fold + 5*sin(5*a+band) + 2*sin(9*a))
+            rays = .78 + .13*cos(27*a) + .09*cos(57*a) + rand.uniform(-.1,.1)
+            light = (.65 + .23*sin(2*a+band) + .12*cos(5*a)) * rays
+            for y in range(1, edge+5):
+                f = min(y/edge, 1)
+                rgb = tuple(round(u+(v-u)*f**2) for u,v in zip(top,fringe))
+                alpha = 210 * light * f**2.4 * (1 if y<=edge else .35**(y-edge))
+                ribbons.putpixel((x,band*64+y), (*rgb, round(alpha)))
+    # Two extra pixels let the last three-pixel column wrap seamlessly.
+    tiled = Image.new("RGBA", (W+2, 128))
+    tiled.paste(ribbons)
+    tiled.paste(ribbons.crop((0,0,2,128)), (W,0))
+    tiled.save(DRAWABLE / "aurora.png")
+
+
+def atmosphere():
+    """Seamless banks, drawn beyond both edges for horizontal scrolling."""
+    global image, pen
+    for layer, name in enumerate(("stratus", "mist"), start=1):
+        image = Image.new("RGBA", (W, 90))
+        pen = ImageDraw.Draw(image)
+        rand = Random(87 + layer)
+        if name == "mist":
+            for j in range(55):
+                x = rand.randrange(W)
+                y = rand.randrange(8, 24)
+                w = rand.randrange(8, 48)
+                for dx in (-W, 0, W):
+                    oval(x+dx, y, w, 1 + j % 4, (224, 238, 250, 28 + j*2))
+            image = image.crop((0,0,W,30))
+        else:
+            for j, shade in enumerate(("#aebed0", "#8da2b9", "#6e839f", "#55677f")):
+                for x in range(0, W, 8):
+                    y = round(58 - j * 13 + 7*sin(x*tau/W*3+j) + 5*cos(x*tau/W*5))
+                    r = rand.randint(9,24)
+                    for dx in (-W,0,W):
+                        oval(x+dx, y, r, r//2, shade)
+                        box(x+dx-r, 0, 2*r, y, shade)
+                        box(x+dx-r, y+r//2+2, r, 1, shade)
+        image.save(DRAWABLE / f"{name}.png")
+    image = Image.new("RGBA", (40, 35))
+    pen = ImageDraw.Draw(image)
+    box(10, 11, 2, 24, "#482b47")
+    box(10, 14, 1, 19, "#f7b466")
+    box(19, 0, 2, 5, "#4a2940")
+    for x in range(40):
+        y = 3 + round(((x-19.5)/6)**2)
+        h = 14 + (1 if x%10 in (0,9) else 0)
+        box(x, y-1, 1, h-y+2, "#482b47")
+        box(x, y, 1, h-y, "#e65a45" if x//10%2 else "#ffb53b")
+        box(x, y, 1, 1, "#ffebaa")
+    image.save(DRAWABLE / "umbrella.png")
+    for moon in (False, True):
+        image = Image.new("RGBA", (70,70))
+        pen = ImageDraw.Draw(image)
+        for radius in range(34, 18, -1):
+            oval(35,35,radius,radius,(255,239,183,(36-radius)*4))
+        oval(35,35,19,19,"#fff4d0" if moon else "#fffbc5")
+        if moon:
+            for x,y,r in [(-10,3,3),(-6,9,2),(-12,-2,1),(9,-8,3),(4,-10,1),(11,4,2)]:
+                oval(35+x,35+y,r,r,"#ffdaac")
+        image.save(DRAWABLE / ("moon.png" if moon else "sun.png"))
 
 
 def listener(playing):
@@ -994,7 +1287,31 @@ def listener(playing):
     else:
         stamp(3, 10, "cccc ...c ..c. .c.. cccc", inks)
         stamp(39, 3, "hhhhhh ....hh ...hh. ..hh.. .hh... hh.... hhhhhh", inks)
-    image.save(DRAWABLE / ("listening.png" if playing else "napping.png"))
+    name = "listening" if playing else "napping"
+    image.save(DRAWABLE / f"{name}.png")
+    bundled = Image.new("RGBA", (48, 30))
+    bundled.paste(image, (0, 7))
+    image = bundled
+    pen = ImageDraw.Draw(image)
+    stamp(13, 0, """
+        .........kkkk.........
+        ........kcccck........
+        ........kcccsk........
+        ........kssssk........
+        ......kkkrrrrkkk......
+        ....kkppprrrrrrbkk....
+        ...kpprrrrrrrrrrbbk...
+        ..kprrccrrccrrccrbbk..
+        ..kprcrrccrrccrrcrbk..
+        .kprrrrrrrrrrrrrrbbbk.
+        .krrrrrrrrrrrrrrbbbbk.
+        kccccccccccccccccccssk
+        kccsccsccsccsccsccsssk
+        .kssssssssssssssssssk.
+        ..kkkkkkkkkkkkkkkkkk..
+    """, WOOL)
+    stamp(21, 26, "krrrrk kccrrk krrrbk .kkkk.", WOOL)
+    image.save(DRAWABLE / f"{name}_winter.png")
 
 
 def star():
@@ -1035,6 +1352,8 @@ def star():
 
 if __name__ == "__main__":
     star()
+    atmosphere()
+    aurora()
     listener(True)
     listener(False)
     for hour, name in enumerate(NAMES):

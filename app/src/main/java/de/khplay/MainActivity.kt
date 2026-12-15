@@ -253,7 +253,7 @@ class MainActivity : ComponentActivity() {
                 }
                 tab==0 && discovery.detail!=null -> FeedPage(discovery,discovery.detail!!,::openAlbum)
                 tab==0 && showRecent -> RecentPage(recent,recentState,::play,::openAlbum) { showRecent=false }
-                tab==0 -> LazyColumn(Modifier.background(scene.sky).statusBarsPadding().background(bg),state=homeState) {
+                tab==0 -> LazyColumn(Modifier.background(LocalLake.current.sky).statusBarsPadding().background(bg),state=homeState) {
                     item { Hero(scene,mix.isNotEmpty(),loading,::remix,{start(mix)},{start(mix.shuffled())}) }
                     if(recent.isNotEmpty()) item("history") {
                         RecentRow(recent,::play,::openAlbum) {

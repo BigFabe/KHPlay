@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
@@ -238,10 +239,14 @@ class MainActivity : ComponentActivity() {
         restored(details)
         cacheScope.launch(Dispatchers.IO) { albumCache.store(details) }
     }
-    Column(Modifier.fillMaxSize().background(bg).navigationBarsPadding().imePadding()) {
+    val backdrop = if (album != null && accountPage == null) {
+        Modifier.background(Brush.verticalGradient(listOf(accent.copy(alpha = .15f), Color.Transparent)))
+    } else Modifier
+    Column(Modifier.fillMaxSize().background(bg).then(backdrop).navigationBarsPadding().imePadding()) {
         val browsing = tab==0 && !showRecent && album==null && accountPage==null
-        val insets = if (browsing) Modifier.background(if (home) LocalLake.current.sky else bg).statusBarsPadding() else Modifier
-        Column(Modifier.weight(1f).fillMaxWidth().then(insets).background(bg)) {
+        val insets = if (browsing) Modifier.background(if (home) LocalLake.current.sky else bg)
+            .statusBarsPadding().background(bg) else Modifier
+        LibraryContent(Modifier.weight(1f), overlay = {
             if (browsing) {
                 FeedLoader(discovery)
                 if(home && next!=null && !loadingFeeds && !changing && !checking && !expanded) {
@@ -257,105 +262,108 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            when {
-                accountPage!=null -> AccountPage(accountPage!!,{accountPage=null},::sync)
-                screen!=null -> key(screen) {
-                    val selected=screen.album
-                    val details = albums[selected.url]
-                    var checked by remember { mutableStateOf(details != null) }
-                    if (!checked) LaunchedEffect(selected.url) {
-                        val cached = withContext(Dispatchers.IO) { albumCache.read(selected.url) }
-                        if (cached != null && selected.url !in albums) restored(cached)
-                        checked = true
+            if(player!=null && current!=null && accountPage==null) {
+                Row(Modifier.padding(horizontal=10.dp,vertical=4.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                    .background(bg).background(Brush.horizontalGradient(listOf(panel,accent.copy(alpha=.17f))))
+                    .border(1.dp,accent.copy(alpha=.16f),RoundedCornerShape(20.dp)).clickable { expanded=true }.padding(9.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Cover(current.album,Modifier.size(48.dp).albumClick { openAlbum(current.album) })
+                    Column(Modifier.weight(1f).padding(horizontal=10.dp)) {
+                        Label(current.name,15)
+                        Label(if(player.playerError!=null) stringResource(R.string.error_play) else current.album.name,13,false,accent)
                     }
-                    if (checked || details != null) AlbumPage(screen,details,current,active,
-                        liked(selected),heartBusy(selected),shuffled,
-                        ::backAlbum,{favorite(selected)},::shuffle,::toggle,::play,::start,::openAlbum,
-                        ::received)
+                    PlayButton(active,::toggle)
+                    Action(Icons.Rounded.SkipNext,stringResource(R.string.next)) { player.seekToNextMediaItem() }
                 }
-                tab==0 && discovery.detail!=null -> FeedPage(discovery,discovery.detail!!,::openAlbum)
-                tab==0 && showRecent -> RecentPage(recentAlbums,recentState,::openAlbum) { showRecent=false }
-                tab==0 -> LazyColumn(state=homeState) {
-                    item {
-                        Hero(first?.let { playable[it] },playable.size,shuffled,loading,mix.isNotEmpty(),
-                            retry=::remix,play={ if(first!=null) play(playable,first) },
-                            tracks={if(first!=null) preview=playable to first},random={start(mix.shuffled())})
-                    }
-                    if(recentAlbums.isNotEmpty()) item("history") {
-                        RecentRow(recentAlbums,::openAlbum) {
-                            recentState.requestScrollToItem(0)
-                            showRecent=true
+            }
+        }) {
+            Box(Modifier.fillMaxSize().then(insets)) {
+                when {
+                    accountPage!=null -> AccountPage(accountPage!!,{accountPage=null},::sync)
+                    screen!=null -> key(screen) {
+                        val selected=screen.album
+                        val details = albums[selected.url]
+                        var checked by remember { mutableStateOf(details != null) }
+                        if (!checked) LaunchedEffect(selected.url) {
+                            val cached = withContext(Dispatchers.IO) { albumCache.read(selected.url) }
+                            if (cached != null && selected.url !in albums) restored(cached)
+                            checked = true
                         }
+                        if (checked || details != null) AlbumPage(screen,details,current,active,
+                            liked(selected),heartBusy(selected),shuffled,
+                            ::backAlbum,{favorite(selected)},::shuffle,::toggle,::play,::start,::openAlbum,
+                            ::received)
                     }
-                    discoveryRows(discovery, {
-                        discovery.detailState.requestScrollToItem(0)
-                        discovery.detail=it
-                    }, ::openAlbum)
-                    item("suggestions") {
-                        Row(Modifier.fillMaxWidth().padding(start=20.dp,end=12.dp,top=10.dp,bottom=4.dp),
-                            verticalAlignment=Alignment.CenterVertically) {
-                            Label("Soundtracks",22,mod=Modifier.weight(1f))
-                            TextButton(onClick=::remix) {
-                                Icon(Icons.Rounded.Refresh,null,Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Label(stringResource(R.string.remix),14,color=accent)
+                    tab==0 && discovery.detail!=null -> FeedPage(discovery,discovery.detail!!,::openAlbum)
+                    tab==0 && showRecent -> RecentPage(recentAlbums,recentState,::openAlbum) { showRecent=false }
+                    tab==0 -> LazyColumn(state=homeState, contentPadding=PaddingValues(bottom=LocalOverlayBottom.current)) {
+                        item {
+                            Hero(first?.let { playable[it] },playable.size,shuffled,loading,mix.isNotEmpty(),
+                                retry=::remix,play={ if(first!=null) play(playable,first) },
+                                tracks={if(first!=null) preview=playable to first},random={start(mix.shuffled())})
+                        }
+                        if(recentAlbums.isNotEmpty()) item("history") {
+                            RecentRow(recentAlbums,::openAlbum) {
+                                recentState.requestScrollToItem(0)
+                                showRecent=true
                             }
                         }
-                        key(seed) {
-                            LazyRow(contentPadding=PaddingValues(horizontal=20.dp),horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-                                items(suggestions,key={it.url}) { candidate ->
-                                    val a = samples[candidate.url]?.album ?: candidate
-                                    Column(Modifier.width(138.dp).clip(RoundedCornerShape(14.dp)).albumClick { openAlbum(a) }) {
-                                        Cover(a,Modifier.size(138.dp))
-                                        Spacer(Modifier.height(9.dp))
-                                        Label(a.name,15,lines=3)
+                        discoveryRows(discovery, {
+                            discovery.detailState.requestScrollToItem(0)
+                            discovery.detail=it
+                        }, ::openAlbum)
+                        item("suggestions") {
+                            Row(Modifier.fillMaxWidth().padding(start=20.dp,end=12.dp,top=10.dp,bottom=4.dp),
+                                verticalAlignment=Alignment.CenterVertically) {
+                                Label("Soundtracks",22,mod=Modifier.weight(1f))
+                                TextButton(onClick=::remix) {
+                                    Icon(Icons.Rounded.Refresh,null,Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Label(stringResource(R.string.remix),14,color=accent)
+                                }
+                            }
+                            key(seed) {
+                                LazyRow(contentPadding=PaddingValues(horizontal=20.dp),horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                                    items(suggestions,key={it.url}) { candidate ->
+                                        val a = samples[candidate.url]?.album ?: candidate
+                                        Column(Modifier.width(138.dp).clip(RoundedCornerShape(14.dp)).albumClick { openAlbum(a) }) {
+                                            Cover(a,Modifier.size(138.dp))
+                                            Spacer(Modifier.height(9.dp))
+                                            Label(a.name,15,lines=3)
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    item("listen") {
-                        Heading(stringResource(R.string.listen))
-                        if(loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal=20.dp))
-                        else if(mix.isEmpty()) TextButton(onClick=::remix,modifier=Modifier.padding(horizontal=12.dp)) {
-                            Text(stringResource(R.string.retry_list))
+                        item("listen") {
+                            Heading(stringResource(R.string.listen))
+                            if(loading) LoadingBar(Modifier.padding(horizontal=20.dp))
+                            else if(mix.isEmpty()) TextButton(onClick=::remix,modifier=Modifier.padding(horizontal=12.dp)) {
+                                Text(stringResource(R.string.retry_list))
+                            }
+                        }
+                        itemsIndexed(mix,key={_,song -> song.url}) { i,s ->
+                            SongRow(s,current?.url==s.url,{openAlbum(s.album)}) { play(mix,i) }
                         }
                     }
-                    itemsIndexed(mix,key={_,song -> song.url}) { i,s ->
-                        SongRow(s,current?.url==s.url,{openAlbum(s.album)}) { play(mix,i) }
+                    tab==1 -> {
+                        val typed=search.query.trim()
+                        val local=remember(typed,suggestions,online,feeds,recent) {
+                            if(typed.isEmpty()) emptyList() else
+                                (online.orEmpty() + recent.map { it.album } + suggestions + feeds.values.flatten())
+                                    .filter { it.name.contains(typed,true) }.distinctBy { it.url }.take(30)
+                        }
+                        val familiar=remember(online,recent) { (online.orEmpty()+recent.map { it.album }).map { it.url }.toSet() }
+                        val browse=remember(feeds,familiar,search.browseSeed) {
+                            browseAlbums(feeds,recommendations.samples,familiar,search.browseSeed)
+                        }
+                        SearchPage(search,searchGrid,local,browse,::openAlbum,::received)
+                    }
+                    tab==3 -> SettingsPage(options) { AccountSettings(online!=null || prefs.getBoolean("account",false),pending!=null,{ accountPage=LOGIN },::signOut) }
+                    else -> FavoritesPage(options,online,favoriteInfo,checking,changing,syncFailed,guest,::sync,
+                        { accountPage=LOGIN },::openAlbum) {
+                        if(checking && favoritesVisible) Lookup(FAVORITES,indicator=false,onFailure=::syncError,onDocument=::receiveFavorites)
                     }
                 }
-                tab==1 -> {
-                    val typed=search.query.trim()
-                    val local=remember(typed,suggestions,online,feeds,recent) {
-                        if(typed.isEmpty()) emptyList() else
-                            (online.orEmpty() + recent.map { it.album } + suggestions + feeds.values.flatten())
-                                .filter { it.name.contains(typed,true) }.distinctBy { it.url }.take(30)
-                    }
-                    val familiar=remember(online,recent) { (online.orEmpty()+recent.map { it.album }).map { it.url }.toSet() }
-                    val browse=remember(feeds,familiar,search.browseSeed) {
-                        browseAlbums(feeds,recommendations.samples,familiar,search.browseSeed)
-                    }
-                    SearchPage(search,searchGrid,local,browse,::openAlbum,::received)
-                }
-                tab==3 -> SettingsPage(options) { AccountSettings(online!=null || prefs.getBoolean("account",false),pending!=null,{ accountPage=LOGIN },::signOut) }
-                else -> FavoritesPage(options,online,favoriteInfo,checking,changing,syncFailed,guest,::sync,
-                    { accountPage=LOGIN },::openAlbum) {
-                    if(checking && favoritesVisible) Lookup(FAVORITES,indicator=false,onFailure=::syncError,onDocument=::receiveFavorites)
-                }
-            }
-        }
-        if(player!=null && current!=null && accountPage==null) {
-            Row(Modifier.padding(horizontal=10.dp,vertical=4.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                .background(Brush.horizontalGradient(listOf(panel,accent.copy(alpha=.17f))))
-                .border(1.dp,accent.copy(alpha=.16f),RoundedCornerShape(20.dp)).clickable { expanded=true }.padding(9.dp),verticalAlignment=Alignment.CenterVertically) {
-                Cover(current.album,Modifier.size(48.dp).albumClick { openAlbum(current.album) })
-                Column(Modifier.weight(1f).padding(horizontal=10.dp)) {
-                    Label(current.name,15)
-                    Label(if(player.playerError!=null) stringResource(R.string.error_play) else current.album.name,13,false,accent)
-                }
-                PlayButton(active,::toggle)
-                Action(Icons.Rounded.SkipNext,stringResource(R.string.next)) { player.seekToNextMediaItem() }
             }
         }
         if(accountPage==null) LibraryNavigation(tab) { index ->
@@ -388,6 +396,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+}
+
+// Scroll behind the mini player, reserving its measured height only at the end of each list.
+internal val LocalOverlayBottom = compositionLocalOf { 0.dp }
+
+@Composable
+private fun LibraryContent(modifier: Modifier, overlay: @Composable ColumnScope.() -> Unit,
+    content: @Composable () -> Unit) {
+    Scaffold(
+        modifier = modifier,
+        containerColor = Color.Transparent,
+        contentColor = LocalContentColor.current,
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = { Column(content = overlay) }
+    ) { padding ->
+        CompositionLocalProvider(LocalOverlayBottom provides padding.calculateBottomPadding(), content = content)
+    }
 }
 
 @Composable fun Heading(text:String) = Label(text,22,mod=Modifier.padding(start=21.dp,top=18.dp,bottom=13.dp))
@@ -433,11 +458,15 @@ private fun LibraryNavigation(tab: Int, select: (Int) -> Unit) {
                     for (index in row) {
                         val selected = tab == index
                         val color = if (selected) accent else quiet
+                        val interactions = remember { MutableInteractionSource() }
                         val item = Modifier.weight(weights[index % 2])
-                            .selectable(selected, role = Role.Tab) { select(index) }
+                            .selectable(selected, interactionSource = interactions, indication = null,
+                                role = Role.Tab) { select(index) }
                         val highlight = if (selected) accent.copy(alpha = .15f) else Color.Transparent
+                        val pill = Modifier.clip(CircleShape).background(highlight)
+                            .indication(interactions, ripple())
                         if (stacked) {
-                            Row(item.heightIn(min = 48.dp).padding(4.dp).background(highlight, CircleShape)
+                            Row(item.heightIn(min = 48.dp).padding(4.dp).then(pill)
                                 .padding(horizontal = 5.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Icon(icons[index], null, Modifier.size(22.dp), color)
@@ -446,7 +475,7 @@ private fun LibraryNavigation(tab: Int, select: (Int) -> Unit) {
                         } else {
                             Column(item.heightIn(min = 68.dp), horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center) {
-                                Box(Modifier.size(54.dp,32.dp).background(highlight,CircleShape),
+                                Box(Modifier.size(54.dp,32.dp).then(pill),
                                     contentAlignment = Alignment.Center) {
                                     Icon(icons[index], null, Modifier.size(24.dp), color)
                                 }

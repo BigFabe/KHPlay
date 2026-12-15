@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 
 enum class Scene(val art:Int,val bg:Color,val accent:Color) {
@@ -65,6 +66,14 @@ val panel @Composable get() = MaterialTheme.colorScheme.surface
         CompositionLocalProvider(LocalLake provides lake) {
             ProvideTextStyle(LocalTextStyle.current.copy(fontFamily=typeface,color=cream)) { content(scene) }
         }
+    }
+}
+
+// Draw over the preceding edge without moving content when loading starts or ends.
+@Composable
+fun LoadingBar(modifier: Modifier = Modifier) {
+    Box(Modifier.fillMaxWidth().zIndex(1f).height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true)) {
+        LinearProgressIndicator(modifier.fillMaxWidth())
     }
 }
 
@@ -122,8 +131,7 @@ fun PlayButton(active: Boolean, action: () -> Unit, diameter: Dp = 48.dp,
     }
 }
 
-@Composable fun Cover(album:Album,mod:Modifier) {
-    val shape = RoundedCornerShape(14.dp)
+@Composable fun Cover(album:Album,mod:Modifier, shape: RoundedCornerShape = RoundedCornerShape(14.dp)) {
     BoxWithConstraints(mod.clip(shape).background(panel).border(1.dp,cream.copy(alpha=.13f),shape), contentAlignment=Alignment.Center) {
         // Avoid downloading multi-megabyte originals for small icons.
         val large = constraints.maxWidth > 117
@@ -241,8 +249,7 @@ fun PlayerArtwork(album: Album, active: Boolean, width: Dp) {
     val shape = RoundedCornerShape(21.dp)
     Box(Modifier.width(width), contentAlignment=Alignment.TopCenter) {
         Cover(album, Modifier.padding(top=36.dp).fillMaxWidth().aspectRatio(1f)
-            .shadow(16.dp,shape).background(panel,shape)
-            .border(1.dp,accent.copy(alpha=.32f),shape).padding(7.dp))
+            .shadow(16.dp, shape), shape)
         val winter = LocalLake.current.cold
         val listener = when {
             winter && active -> R.drawable.listening_winter

@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -109,10 +108,8 @@ fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, current:Song?,
     val active=current?.album?.url==album.url
     val length=remember(songs) { songs.sumOf { it.seconds() ?: 0 } }
     val numberWidth = numberColumnWidth(songs.size,14)
-    val tint=accent
     val scrolled by remember(screen) { derivedStateOf { screen.list.firstVisibleItemIndex>0 } }
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-        tint.copy(alpha=.15f),Color.Transparent),endY=1100f)).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
             Action(Icons.AutoMirrored.Rounded.ArrowBack,stringResource(R.string.back),act=back)
             Spacer(Modifier.width(48.dp))
@@ -138,7 +135,7 @@ fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, current:Song?,
         } else if (songs.isEmpty() || refreshFailed) {
             TextButton(onClick = { refreshing = true }) { Text(stringResource(R.string.retry_album)) }
         }
-        LazyColumn(state=screen.list,contentPadding=PaddingValues(bottom=18.dp)) {
+        LazyColumn(state=screen.list,contentPadding=PaddingValues(bottom=18.dp + LocalOverlayBottom.current)) {
             item("cover") {
                 Column(Modifier.fillMaxWidth().padding(horizontal=22.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                     val art = Modifier.padding(top=6.dp,bottom=18.dp).size(174.dp)

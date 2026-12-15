@@ -164,7 +164,7 @@ internal fun SearchPage(
                     if (state.explicit) open(a)
                 } else state.results = parseAlbums(doc)
             }
-            if (!state.explicit) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 22.dp).height(2.dp))
+            if (!state.explicit) LoadingBar(Modifier.padding(horizontal = 22.dp).height(2.dp))
         }
         if (state.failed && !state.rolling) TextButton(onClick = { state.failed = false; if (state.query.isNotBlank()) state.submit() },
             modifier = Modifier.padding(horizontal = 12.dp)) { Text(stringResource(R.string.connection_error)) }
@@ -174,7 +174,7 @@ internal fun SearchPage(
         LaunchedEffect(typing) { grid.scrollToItem(0) }
         val shown = if (typing) (state.results.orEmpty() + local).distinctBy { it.url } else emptyList()
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), grid,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp + LocalOverlayBottom.current),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
             if (typing) {

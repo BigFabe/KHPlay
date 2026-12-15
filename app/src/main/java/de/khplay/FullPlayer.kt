@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import androidx.media3.common.C
@@ -130,8 +131,14 @@ private fun PlayerText(song: Song, openAlbum: () -> Unit, modifier: Modifier) {
                 lineHeight = 29.sp, textAlign = TextAlign.Center, color = cream)
             Row(Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = openAlbum).padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Label(song.album.name, 16, false, quiet, Int.MAX_VALUE, Modifier.weight(1f, fill = false))
-                Icon(Icons.Rounded.ChevronRight, stringResource(R.string.open_album), tint = accent)
+                val arrowSize = 24.dp
+                Spacer(Modifier.width(arrowSize))
+                Text(song.album.name, Modifier.weight(1f, fill = false), color = quiet,
+                    fontFamily = typeface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
+                    lineHeight = 20.sp, textAlign = TextAlign.Center,
+                    style = LocalTextStyle.current.copy(lineBreak = LineBreak.Heading))
+                Icon(Icons.Rounded.ChevronRight, stringResource(R.string.open_album),
+                    modifier = Modifier.size(arrowSize), tint = accent)
             }
         }
     }

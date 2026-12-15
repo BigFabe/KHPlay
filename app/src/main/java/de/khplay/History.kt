@@ -97,7 +97,7 @@ fun RecentPage(albums:List<Album>, state:LazyListState, open:(Album)->Unit, back
             Action(Icons.AutoMirrored.Rounded.ArrowBack,stringResource(R.string.back),act=back)
             Label(stringResource(R.string.recent),22)
         }
-        LazyColumn(state=state,contentPadding=PaddingValues(vertical=6.dp)) {
+        LazyColumn(state=state,contentPadding=PaddingValues(top=6.dp, bottom=6.dp + LocalOverlayBottom.current)) {
             items(albums,key={it.url}) { album -> AlbumLine(album,null,open) }
         }
     }

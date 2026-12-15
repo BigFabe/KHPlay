@@ -33,7 +33,7 @@ fun AccountPage(start:String,close:()->Unit,refresh:()->Unit) {
             }
             TextButton(onClick=refresh) { Label(stringResource(R.string.load_likes),14,color=accent) }
         }
-        if(loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if(loading) LoadingBar()
         fun failed() { loading=false; error=true }
         if(error) TextButton(onClick={ error=false; loading=true }) { Text(stringResource(R.string.retry)) }
         else SiteView(Modifier.weight(1f).fillMaxWidth(), ::failed) {

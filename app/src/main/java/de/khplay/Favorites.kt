@@ -148,7 +148,7 @@ fun FavoritesPage(
                     loader()
                 }
             }) {
-            LazyColumn(Modifier.fillMaxSize(), list, overscrollEffect = null, contentPadding = PaddingValues(bottom = 12.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), list, overscrollEffect = null, contentPadding = PaddingValues(bottom = 12.dp + LocalOverlayBottom.current)) {
                 if (!refreshing && (failed || shown.isNullOrEmpty())) item("status") {
                     Column {
                         when {

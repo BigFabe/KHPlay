@@ -78,7 +78,7 @@ fun SettingsPage(options: SharedPreferences, account: @Composable () -> Unit) {
     var mp3 by remember { mutableStateOf(options.getBoolean(MP3,false)) }
     var mb by remember { mutableIntStateOf(options.getInt(CACHE_MB,DEFAULT_CACHE_MB)) }
     val sizes = listOf(64,128,256,512,1024,2048,4096,8192,16384,32768)
-    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = LocalOverlayBottom.current).padding(20.dp)) {
         Label(stringResource(R.string.settings),26)
         val languages = listOf(null,"de","en")
         Options(R.string.language,listOf("System","Deutsch","English"),

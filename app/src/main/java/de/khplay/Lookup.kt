@@ -45,7 +45,7 @@ fun Lookup(url: String, catalogList: Boolean = false, background:Boolean=false, 
         TextButton(onClick = { failed=false; verification=false; showVerification=false; attempt++ }) { Text(stringResource(R.string.connection_error)) }
         return
     }
-    if (!background && !verification && indicator) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (!background && !verification && indicator) LoadingBar()
     else if (verification) {
         Row(Modifier.fillMaxWidth().background(panel)
             .clickable(role = Role.Button) { showVerification = !showVerification }
@@ -60,7 +60,8 @@ fun Lookup(url: String, catalogList: Boolean = false, background:Boolean=false, 
     }
     key(url,attempt) {
         val modifier = if (verification && showVerification) Modifier.fillMaxWidth().height(420.dp)
-            else Modifier.size(1.dp).alpha(0f)
+            // Keep a measured WebView for loading without reserving space in the column.
+            else Modifier.size(0.dp).requiredSize(1.dp).alpha(0f)
         SiteView(modifier, unavailable = { failed=true }) {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true

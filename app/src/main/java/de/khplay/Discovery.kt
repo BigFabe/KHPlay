@@ -199,7 +199,7 @@ fun FeedPage(state:Discovery,feed:Feed,select:(Album)->Unit) {
             Action(Icons.Rounded.Refresh,stringResource(R.string.refresh)) { state.reload(feed) }
         }
         FeedStatus(state,feed)
-        LazyColumn(state=state.detailState) {
+        LazyColumn(state=state.detailState, contentPadding=PaddingValues(bottom=LocalOverlayBottom.current)) {
             itemsIndexed(state.entries[feed].orEmpty(),key={_,a->a.url}) { i,a ->
                 AlbumLine(a,if(feed==Feed.Latest) null else i+1,select)
             }

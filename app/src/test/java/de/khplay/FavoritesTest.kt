@@ -55,6 +55,23 @@ class FavoritesTest {
         assertNull(parseAgo("sometime"))
     }
 
+    @Test fun refreshPreservesKnownOrderWhenAgesRoundTogether() {
+        val a = Album("A", "a")
+        val z = Album("Z", "z")
+        val first = mergeFavoriteOrder(listOf(a, z), mapOf(
+            "z" to FavoriteInfo(200, 1), "a" to FavoriteInfo(100, 2)
+        ), emptyList())
+        assertEquals(listOf(z, a), first)
+        val tied = mapOf("a" to FavoriteInfo(300, 2), "z" to FavoriteInfo(300, 1))
+        val saved = first.map { it.url }
+        assertEquals(first, mergeFavoriteOrder(listOf(a, z), tied, saved))
+        val new = Album("New", "new")
+        assertEquals(listOf(new, z, a), mergeFavoriteOrder(listOf(a, new, z), tied, saved))
+        val removed = mergeFavoriteOrder(listOf(z), emptyMap(), saved)
+        assertEquals(listOf(z), removed)
+        assertEquals(listOf(a, z), mergeFavoriteOrder(first, tied, removed.map { it.url }))
+    }
+
     @Test fun favoritesSortByAddedNameYearAndCatalog() {
         val doc = Jsoup.parse("""<table>
           <tr><td data-added="3 days ago" data-id="11297"><a href="/game-soundtracks/album/dkc">Donkey Kong Country (Wii U) (2014)</a></td></tr>
@@ -63,7 +80,7 @@ class FavoritesTest {
           <tr><td data-added="" data-id=""><a href="/game-soundtracks/album/x">Animal Crossing</a></td></tr>
         </table>""", BASE)
         val info = parseFavoriteInfo(doc, 1_000_000)
-        val albums = parseAlbums(doc)
+        val albums = mergeFavoriteOrder(parseAlbums(doc), info, emptyList())
         fun order(sort: FavoriteSort) = sortFavorites(albums, info, sort).map { it.url.substringAfterLast('/') }
         assertEquals(listOf("ds2", "bf4", "dkc", "x"), order(FavoriteSort.Added))
         assertEquals(listOf("x", "bf4", "ds2", "dkc"), order(FavoriteSort.Name))

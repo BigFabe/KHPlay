@@ -145,7 +145,7 @@ class MainActivity : ComponentActivity() {
         syncFailed=false
         online=null
         favoriteInfo=emptyMap()
-        prefs.edit().remove("account").apply()
+        prefs.edit().remove("account").remove(FAVORITE_ORDER).apply()
     }
     fun syncError() {
         checking=false
@@ -161,8 +161,10 @@ class MainActivity : ComponentActivity() {
         val found=parseAlbums(doc)
         favoriteInfo=parseFavoriteInfo(doc,System.currentTimeMillis()/1000)
         guest=doc.selectFirst("[data-member=member]")==null && found.isEmpty()
-        online=if(guest) null else found
-        prefs.edit().putBoolean("account",!guest).apply()
+        val previous = prefs.getString(FAVORITE_ORDER, null)?.lines().orEmpty()
+        online = if (guest) null else mergeFavoriteOrder(found, favoriteInfo, previous)
+        prefs.edit().putBoolean("account", !guest)
+            .putString(FAVORITE_ORDER, online?.joinToString("\n") { it.url }).apply()
         pending?.let { (a,add) ->
             val message=when {
                 guest -> resources.getString(R.string.sign_again)

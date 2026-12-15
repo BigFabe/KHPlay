@@ -37,6 +37,7 @@ internal class FavoriteChanges {
     fun clear() = queue.clear()
 }
 
+const val FAVORITE_ORDER = "favorite_order"
 const val FAVORITE_SORT = "favorite_sort"
 
 /** When the album was saved (epoch seconds, approximate) and KHInsider's album id. */
@@ -70,12 +71,21 @@ internal fun parseFavoriteInfo(doc: Document, now: Long): Map<String, FavoriteIn
         url to FavoriteInfo(parseAgo(cell.attr("data-added"))?.let { now - it }, cell.attr("data-id").toLongOrNull())
     }.toMap()
 
+// The site rounds ages more coarsely over time. Only use them to order new
+// arrivals, retaining the server's row order when their reported ages tie.
+internal fun mergeFavoriteOrder(
+    albums: List<Album>, info: Map<String, FavoriteInfo>, previous: List<String>
+): List<Album> {
+    val remaining = albums.associateByTo(linkedMapOf()) { it.url }
+    val known = previous.mapNotNull { remaining.remove(it) }
+    return remaining.values.sortedByDescending { info[it.url]?.added } + known
+}
+
 internal fun sortFavorites(albums: List<Album>, info: Map<String, FavoriteInfo>, sort: FavoriteSort): List<Album> {
     val byName = compareBy<Album, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
     return when (sort) {
         FavoriteSort.Name -> albums.sortedWith(byName)
-        // Unknown values last, then alphabetical so equal ages keep a stable order.
-        FavoriteSort.Added -> albums.sortedWith(compareByDescending<Album> { info[it.url]?.added ?: Long.MIN_VALUE }.then(byName))
+        FavoriteSort.Added -> albums
         FavoriteSort.Year -> albums.sortedWith(compareByDescending<Album> { releaseYear(it.name) ?: Int.MIN_VALUE }.then(byName))
         FavoriteSort.Catalog -> albums.sortedWith(compareByDescending<Album> { info[it.url]?.id ?: Long.MIN_VALUE }.then(byName))
     }

@@ -1,17 +1,14 @@
 package de.khplay
 
 import android.content.SharedPreferences
-import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import org.json.JSONArray
@@ -104,21 +101,4 @@ fun RecentPage(albums:List<Album>, state:LazyListState, open:(Album)->Unit, back
             items(albums,key={it.url}) { album -> AlbumLine(album,null,open) }
         }
     }
-}
-
-@Composable
-fun HistorySettings(options:SharedPreferences) {
-    if(rememberRecent(options).isEmpty()) return
-    var confirm by remember { mutableStateOf(false) }
-    HorizontalDivider(Modifier.padding(vertical=16.dp),color=panel)
-    Label(stringResource(R.string.recent),18)
-    Hint(R.string.history_hint)
-    TextButton(onClick={confirm=true}) { Text(stringResource(R.string.clear_history)) }
-    val localizedStrings=LocalResources.current
-    if(confirm) AlertDialog(onDismissRequest={confirm=false},
-        title={Text(localizedStrings.getString(R.string.clear_history))},text={Text(localizedStrings.getString(R.string.clear_hint))},
-        confirmButton={TextButton(onClick={options.edit().remove(HISTORY).remove(ALBUM_HISTORY).apply();confirm=false}) {
-            Text(localizedStrings.getString(R.string.clear))
-        }},
-        dismissButton={TextButton(onClick={confirm=false}) { Text(localizedStrings.getString(R.string.cancel)) }})
 }

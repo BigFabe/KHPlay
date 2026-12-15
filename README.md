@@ -9,14 +9,14 @@
 
 # Start listening
 
-Open the latest release, download the signed `.apk` under **Assets** and open it on your phone. The matching `.sha256` file contains its checksum. To switch from German to English, go to **Einstellungen → Sprache → English**.
+Open the latest release, download the signed `.apk` under **Assets** and open it on your phone. The matching `.sha256` file contains its checksum. KHPlay follows your system language and falls back to English. You can also choose German or English under **Settings → Language**.
 
 Search for a game or soundtrack, browse new albums and two Top 100 charts, or follow the related albums on a soundtrack page.
 
 - **Mix** shows the first track, its album and the track count. Tap the card to see the list. Play starts the track on the card, even with shuffle on.
 - **Recently played** keeps your last 50 distinct albums on this device. Tap a cover to open the album. The cover in the mini player takes you back to the current album, too.
 - **Playback** continues in the background with lock screen controls. Set a minimum duration to skip short jingles during autoplay and shuffle. You can still play them by hand.
-- **Audio** defaults to FLAC when available. Choose MP3 to use less data. KHPlay clears older audio as the cache fills up. It streams music and doesn't save downloads.
+- **Audio** defaults to FLAC when available. Choose MP3 to use less data. The audio cache defaults to 4 GB. KHPlay clears older audio as it fills up. It streams music and doesn't save downloads.
 
 You can sign in to KHInsider to sync favorite albums. KHInsider may ask you to confirm access in the in-app browser. For optional Last.fm scrobbling, enter your [API key and shared secret](https://www.last.fm/api/account/create) in Settings.
 
@@ -24,7 +24,7 @@ You can sign in to KHInsider to sync favorite albums. KHInsider may ask you to c
 
 ![Spring blossoms at sunrise, a cat fishing in summer and a warm cabin on an autumn evening](docs/seasons.png)
 
-The lake follows your clock and the seasons. Try **Settings → Lakeside weather → Weather preview** to see rain hit the water, fog drift past the cabin or heat shimmer above the shore. Choose *Frost* and *Night* to watch the cat stargaze or curl up on the windowsill. The northern lights are part of the artwork.
+The lake changes with the time of day, the seasons and the weather. Rain ripples the water, fog drifts past the cabin and heat shimmers above the shore. At night, the cat watches the stars or curls up on the windowsill. The northern lights are part of the artwork.
 
 ## Use local weather
 

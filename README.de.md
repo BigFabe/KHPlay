@@ -9,14 +9,14 @@
 
 # Musik hören
 
-Lade im aktuellen Release unter **Assets** die signierte `.apk` herunter und öffne sie auf deinem Handy. Die passende `.sha256` enthält die Prüfsumme. Unter **Einstellungen → Sprache** kannst du zwischen Deutsch und Englisch wechseln.
+Lade im aktuellen Release unter **Assets** die signierte `.apk` herunter und öffne sie auf deinem Handy. Die passende `.sha256` enthält die Prüfsumme. KHPlay übernimmt die Systemsprache und verwendet bei nicht unterstützten Sprachen Englisch. Unter **Einstellungen → Sprache** kannst du Deutsch oder Englisch fest auswählen.
 
 Suche nach einem Spiel oder Soundtrack, stöbere in neuen Alben und zwei Top-100-Listen oder entdecke auf der Albumseite ähnliche Musik.
 
 - **Mix** zeigt den ersten Titel, sein Album und die Anzahl der Stücke. Tippe auf die Karte für die Titelliste. Play startet den angezeigten Titel, auch bei eingeschalteter Zufallswiedergabe.
 - **Zuletzt gehört** merkt sich die letzten 50 verschiedenen Alben auf deinem Gerät. Ein Tipp auf das Cover öffnet das Album. Auch im Miniplayer kommst du über das Cover zum aktuellen Album.
 - **Wiedergabe** funktioniert im Hintergrund und lässt sich auf dem Sperrbildschirm steuern. Mit einer Mindestlänge überspringst du kurze Jingles bei automatischer Wiedergabe und Shuffle. Du kannst sie weiterhin einzeln antippen.
-- **Audioformat** ist standardmäßig FLAC, sofern verfügbar. Mit MP3 sparst du mobile Daten. Wenn der Cache voll ist, entfernt KHPlay ältere Audiodaten. Die App streamt Musik und bietet keine Downloads an.
+- **Audioformat** ist standardmäßig FLAC, sofern verfügbar. Mit MP3 sparst du mobile Daten. Der Audio-Cache ist standardmäßig 4 GB groß. Wenn er voll ist, entfernt KHPlay ältere Audiodaten. Die App streamt Musik und bietet keine Downloads an.
 
 Melde dich bei KHInsider an, wenn du deine Lieblingsalben synchronisieren möchtest. KHInsider kann dafür eine Bestätigung im eingebetteten Browser verlangen. Für optionales Last.fm-Scrobbling trägst du in den Einstellungen deinen [API-Schlüssel und das zugehörige Shared Secret](https://www.last.fm/api/account/create) ein.
 
@@ -24,7 +24,7 @@ Melde dich bei KHInsider an, wenn du deine Lieblingsalben synchronisieren möcht
 
 ![Frühlingsblüten im Morgenlicht, die angelnde Katze im Sommer und eine beleuchtete Hütte am Herbstabend](docs/seasons.png)
 
-Der See verändert sich mit der Uhrzeit und den Jahreszeiten. Unter **Einstellungen → Wetter am See → Wettervorschau** siehst du, wie Regen aufs Wasser fällt, Nebel vor der Hütte vorbeizieht oder die Luft über dem Ufer flimmert. Wähle *Frost* und *Nacht*, um die Katze beim Sternegucken oder schlafend am Fenster zu sehen. Die Polarlichter sind Teil der Illustration.
+Der See verändert sich mit der Uhrzeit, den Jahreszeiten und dem Wetter. Regen fällt aufs Wasser, Nebel zieht vor der Hütte vorbei und bei Hitze flimmert die Luft über dem Ufer. Nachts schaut die Katze in die Sterne oder schläft am Fenster. Die Polarlichter sind Teil der Illustration.
 
 ## Wetter am eigenen Standort
 

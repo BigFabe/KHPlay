@@ -321,7 +321,7 @@ class MainActivity : ComponentActivity() {
                     }
                     SearchPage(search,searchGrid,local,browse,::openAlbum,::received)
                 }
-                tab==3 -> SettingsPage(options) { AccountSettings(online!=null || prefs.getBoolean("account",false),pending!=null,{ accountPage=if(online==null) LOGIN else FAVORITES },::signOut) }
+                tab==3 -> SettingsPage(options) { AccountSettings(online!=null || prefs.getBoolean("account",false),pending!=null,{ accountPage=LOGIN },::signOut) }
                 else -> FavoritesPage(options,online,favoriteInfo,checking,changing,syncFailed,guest,::sync,
                     { accountPage=LOGIN },::openAlbum) {
                     if(checking && favoritesVisible) Lookup(FAVORITES,indicator=false,onFailure=::syncError,onDocument=::receiveFavorites)

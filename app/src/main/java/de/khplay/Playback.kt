@@ -25,11 +25,11 @@ class Playback : MediaSessionService() {
     private lateinit var database: StandaloneDatabaseProvider
 
     private val options by lazy { getSharedPreferences(OPTIONS,0) }
-    private val limit by lazy { CacheLimit(options.getInt(CACHE_MB,256)) }
+    private val limit by lazy { CacheLimit(options.getInt(CACHE_MB,DEFAULT_CACHE_MB)) }
     private val work = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val changes = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
         if (key==MIN_SECONDS || key==MP3) queue.update(key==MP3)
-        if (key==CACHE_MB) work.launch(Dispatchers.IO) { limit.resize(cache,prefs.getInt(CACHE_MB,256)) }
+        if (key==CACHE_MB) work.launch(Dispatchers.IO) { limit.resize(cache,prefs.getInt(CACHE_MB,DEFAULT_CACHE_MB)) }
     }
     override fun onCreate() {
         super.onCreate()

@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -138,7 +139,13 @@ internal fun SearchPage(
         OutlinedTextField(state.query, state::edit, Modifier.fillMaxWidth().padding(horizontal = 18.dp),
             shape = RoundedCornerShape(22.dp), singleLine = true,
             placeholder = { Label(stringResource(R.string.search_label), 16, false, quiet) },
-            leadingIcon = { Icon(Icons.Rounded.Search, null, tint = quiet) },
+            leadingIcon = {
+                if (state.query.isBlank()) Icon(Icons.Rounded.Search, null, tint = quiet)
+                else Action(Icons.Rounded.Search, stringResource(R.string.submit), tint = accent) {
+                    focus.clearFocus()
+                    state.submit()
+                }
+            },
             trailingIcon = {
                 if (state.query.isNotEmpty()) Action(Icons.Rounded.Close, stringResource(R.string.clear_search)) { state.edit("") }
             },
@@ -171,9 +178,15 @@ internal fun SearchPage(
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
             if (typing) {
+                if (state.query.trim().length < LIVE_MIN && submitted.isBlank() && !state.failed) {
+                    item(span = full) {
+                        Label(pluralStringResource(R.plurals.search_short, LIVE_MIN, LIVE_MIN), 14, false, quiet, Int.MAX_VALUE,
+                            Modifier.padding(horizontal = 6.dp, vertical = 8.dp))
+                    }
+                }
                 if (shown.isEmpty() && state.results != null) item(span = full) { Heading(stringResource(R.string.none)) }
                 items(shown, key = { "r" + it.url }, span = { full() }) { a ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { openResult(a) }.padding(vertical = 6.dp),
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).albumClick { openResult(a) }.padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Cover(a, Modifier.size(60.dp))
                         Spacer(Modifier.width(14.dp))
@@ -209,7 +222,7 @@ internal fun SearchPage(
                     }
                 }
                 items(browse, key = { "b" + it.url }) { a ->
-                    Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable { open(a) }.padding(bottom = 10.dp)) {
+                    Column(Modifier.clip(RoundedCornerShape(14.dp)).albumClick { open(a) }.padding(bottom = 10.dp)) {
                         Cover(a, Modifier.fillMaxWidth().aspectRatio(1f))
                         Spacer(Modifier.height(7.dp))
                         Label(a.name, 14, lines = 2)

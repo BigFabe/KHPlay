@@ -160,12 +160,12 @@ fun FavoritesPage(
                                 Spacer(Modifier.height(10.dp))
                                 Button(onClick = signIn) { Text(stringResource(R.string.sign_in)) }
                             }
-                            favorites?.isEmpty() == true -> Label(stringResource(R.string.none), 14, false, quiet, mod = Modifier.padding(20.dp))
+                            favorites.isEmpty() -> Label(stringResource(R.string.none), 14, false, quiet, mod = Modifier.padding(20.dp))
                         }
                     }
                 }
                 items(shown.orEmpty(), key = { it.url }) { a ->
-                    Row(Modifier.fillMaxWidth().clickable { open(a) }.padding(horizontal = 20.dp, vertical = 9.dp),
+                    Row(Modifier.fillMaxWidth().albumClick { open(a) }.padding(horizontal = 20.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Cover(a, Modifier.size(76.dp))
                         Spacer(Modifier.width(15.dp))

@@ -5,6 +5,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,8 +25,12 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.*
 import coil3.compose.AsyncImage
 
@@ -35,7 +41,12 @@ enum class Scene(val art:Int,val bg:Color,val accent:Color) {
     Night(R.drawable.night,Color(0xff12152d),Color(0xffffda8d))
 }
 val cream = Color(0xfffff5e5)
-val typeface = FontFamily(Font(R.font.nunito600),Font(R.font.nunito900,FontWeight.Black))
+val titleWeight = FontWeight(750)
+val typeface = FontFamily(
+    Font(R.font.nunito600, FontWeight.SemiBold),
+    Font(R.font.nunito750, titleWeight),
+    Font(R.font.nunito900, FontWeight.Black)
+)
 val accent @Composable get() = MaterialTheme.colorScheme.primary
 val bg @Composable get() = MaterialTheme.colorScheme.background
 val quiet @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
@@ -59,12 +70,58 @@ val panel @Composable get() = MaterialTheme.colorScheme.surface
 
 @Composable fun Label(value:String,size:Int=16, strong:Boolean=true,color:Color=cream,lines:Int=1,mod:Modifier=Modifier) {
     Text(value,mod,fontSize=size.sp,lineHeight=(size*1.22f).sp,fontFamily=typeface,
-        fontWeight=if(strong) FontWeight.Black else FontWeight.Normal,color=color,
+        fontWeight=when {
+            !strong -> FontWeight.SemiBold
+            size >= 20 -> FontWeight.Black
+            else -> titleWeight
+        },color=color,
+        style=LocalTextStyle.current.copy(lineBreak=if (lines == Int.MAX_VALUE) LineBreak.Heading else LineBreak.Simple),
         maxLines=lines,overflow=TextOverflow.Ellipsis)
 }
+// Reserve the same space for every row, including the playing track's equalizer.
+@Composable
+fun numberColumnWidth(count: Int, size: Int): Dp {
+    val digits = count.toString().length.coerceAtLeast(2)
+    val measure = rememberTextMeasurer()
+    val style = TextStyle(fontFamily = typeface, fontWeight = FontWeight.SemiBold, fontSize = size.sp)
+    val width = measure.measure("0".repeat(digits), style).size.width
+    return with(LocalDensity.current) { maxOf(21.dp, width.toDp()) + 12.dp }
+}
+
 @Composable fun Action(icon: ImageVector,description:String,mod:Modifier=Modifier,tint:Color=cream,size:Int=25,act:()->Unit) {
     IconButton(onClick=act,modifier=mod) { Icon(icon,description,Modifier.size(size.dp),tint) }
 }
+@Composable
+fun Modifier.pressScale(source: MutableInteractionSource): Modifier {
+    val pressed by source.collectIsPressedAsState()
+    val scale = animateFloatAsState(
+        targetValue = if (pressed) .97f else 1f,
+        animationSpec = tween(if (pressed) 140 else 100, easing = LinearOutSlowInEasing),
+        label = "Press"
+    )
+    return graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+}
+
+@Composable
+fun Modifier.albumClick(onClick: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    return pressScale(source).clickable(
+        interactionSource = source, indication = LocalIndication.current,
+        onClickLabel = stringResource(R.string.open_album), onClick = onClick
+    )
+}
+
+@Composable
+fun PlayButton(active: Boolean, action: () -> Unit, diameter: Dp = 48.dp,
+               description: String = if (active) "Pause" else stringResource(R.string.play)) {
+    val source = remember { MutableInteractionSource() }
+    IconButton(onClick = action, interactionSource = source,
+        modifier = Modifier.size(diameter).pressScale(source).background(accent, CircleShape)) {
+        Icon(if (active) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, description,
+            Modifier.size(diameter * .58f), bg)
+    }
+}
+
 @Composable fun Cover(album:Album,mod:Modifier) {
     val shape = RoundedCornerShape(14.dp)
     BoxWithConstraints(mod.clip(shape).background(panel).border(1.dp,cream.copy(alpha=.13f),shape), contentAlignment=Alignment.Center) {
@@ -134,8 +191,7 @@ fun Hero(first: Song?, count: Int, shuffled: Boolean, loading: Boolean, tooShort
                     Label(first.album.name,13,false,quiet)
                 }
             }
-            Action(Icons.Rounded.PlayArrow,stringResource(R.string.mix_play,first.name),
-                Modifier.size(50.dp).background(accent,CircleShape),bg,32,play)
+            PlayButton(false,play,50.dp,stringResource(R.string.mix_play,first.name))
         } else {
             val text = when {
                 loading -> R.string.mix_loading
@@ -150,8 +206,10 @@ fun Hero(first: Song?, count: Int, shuffled: Boolean, loading: Boolean, tooShort
 }
 
 @Composable
-private fun mixLabel(count: Int) = stringResource(R.string.mix)+" · "+
-    if (count==1) stringResource(R.string.one_track) else stringResource(R.string.track_count,count)
+private fun mixLabel(count: Int) = stringResource(R.string.mix)+" · "+trackCount(count)
+
+@Composable
+fun trackCount(count: Int) = if (count==1) stringResource(R.string.one_track) else stringResource(R.string.track_count,count)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -168,7 +226,7 @@ fun MixTracks(songs: List<Song>, first: Int, shuffled: Boolean, dismiss: () -> U
                     verticalAlignment=Alignment.CenterVertically) {
                     Cover(song.album,Modifier.size(48.dp))
                     Column(Modifier.weight(1f).padding(horizontal=12.dp)) {
-                        Label(song.name,16,color=if(index==first) accent else cream,lines=2)
+                        Label(song.name,16,color=if(index==first) accent else cream,lines=Int.MAX_VALUE)
                         Label(song.album.name,14,false,quiet,2)
                     }
                     Label(song.time,13,false,quiet)
@@ -179,9 +237,9 @@ fun MixTracks(songs: List<Song>, first: Int, shuffled: Boolean, dismiss: () -> U
 }
 
 @Composable
-fun PlayerArtwork(album: Album, active: Boolean) {
+fun PlayerArtwork(album: Album, active: Boolean, width: Dp) {
     val shape = RoundedCornerShape(21.dp)
-    Box(Modifier.widthIn(max=360.dp).fillMaxWidth(), contentAlignment=Alignment.TopCenter) {
+    Box(Modifier.width(width), contentAlignment=Alignment.TopCenter) {
         Cover(album, Modifier.padding(top=36.dp).fillMaxWidth().aspectRatio(1f)
             .shadow(16.dp,shape).background(panel,shape)
             .border(1.dp,accent.copy(alpha=.32f),shape).padding(7.dp))

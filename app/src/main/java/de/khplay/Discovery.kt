@@ -136,9 +136,9 @@ private fun ChartTabs(state:Discovery) {
 
 @Composable
 internal fun AlbumLine(album:Album, rank:Int?, select:(Album)->Unit) {
-    Row(Modifier.fillMaxWidth().clickable { select(album) }.padding(horizontal=20.dp,vertical=8.dp),
+    Row(Modifier.fillMaxWidth().albumClick { select(album) }.padding(horizontal=20.dp,vertical=8.dp),
         verticalAlignment=Alignment.CenterVertically) {
-        if(rank!=null) Label(rank.toString(),17,color=accent,mod=Modifier.width(38.dp))
+        if(rank!=null) Label(rank.toString(),17,false,accent,mod=Modifier.width(numberColumnWidth(100,17)))
         Cover(album,Modifier.size(62.dp))
         Spacer(Modifier.width(14.dp))
         Label(album.name,16,lines=3,mod=Modifier.weight(1f))
@@ -161,7 +161,7 @@ private fun FeedStatus(state:Discovery,feed:Feed) {
 
 @Composable
 internal fun AlbumTile(a: Album, select: (Album) -> Unit) {
-    Column(Modifier.width(134.dp).clip(RoundedCornerShape(14.dp)).clickable { select(a) }) {
+    Column(Modifier.width(134.dp).clip(RoundedCornerShape(14.dp)).albumClick { select(a) }) {
         Cover(a,Modifier.size(134.dp))
         Spacer(Modifier.height(8.dp))
         Label(a.name,15,lines=2)
@@ -189,7 +189,7 @@ fun LazyListScope.discoveryRows(state:Discovery, open:(Feed)->Unit, select:(Albu
 
 @Composable
 fun FeedPage(state:Discovery,feed:Feed,select:(Album)->Unit) {
-    Column(Modifier.statusBarsPadding()) {
+    Column {
         Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
             Action(Icons.AutoMirrored.Rounded.ArrowBack,stringResource(R.string.back)) { state.detail=null }
             Column(Modifier.weight(1f)) {

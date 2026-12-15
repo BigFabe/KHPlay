@@ -46,7 +46,11 @@
     <string name="load_likes">Load favorites</string>
     <string name="retry">Try again</string>
     <string name="connection_error">Connection failed · Try again</string>
-    <string name="confirm_access">Please verify access on KHInsider.</string>
+    <string name="confirm_access">Verify access on KHInsider</string>
+    <plurals name="search_short">
+        <item quantity="one">Automatic search starts at %1$d character. Tap the magnifying glass to search now.</item>
+        <item quantity="other">Automatic search starts at %1$d characters. Tap the magnifying glass to search now.</item>
+    </plurals>
     <string name="random">Play a random track</string>
     <string name="mix">Mix</string>
     <string name="mix_play">Start mix with “%1$s”</string>

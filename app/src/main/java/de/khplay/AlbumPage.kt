@@ -2,6 +2,7 @@ package de.khplay
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
@@ -17,9 +18,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jsoup.nodes.Document
@@ -58,24 +62,26 @@ private fun Equalizer(playing:Boolean) {
     val color=accent
     val phase = if (playing) {
         val loop=rememberInfiniteTransition()
-        loop.animateFloat(0f,6.283185f,infiniteRepeatable(tween(1000,easing=LinearEasing))).value
-    } else 0f
+        loop.animateFloat(0f,6.283185f,infiniteRepeatable(tween(1000,easing=LinearEasing)))
+    } else null
     Row(Modifier.size(21.dp),horizontalArrangement=Arrangement.spacedBy(2.dp),verticalAlignment=Alignment.CenterVertically) {
         repeat(4) { i ->
-            Box(Modifier.width(3.dp).height((11+7*sin(phase+i*1.9f)).dp).background(color,CircleShape))
+            Box(Modifier.size(3.dp,18.dp).graphicsLayer {
+                scaleY = (11 + 7 * sin((phase?.value ?: 0f) + i * 1.9f)) / 18f
+            }.background(color,CircleShape))
         }
     }
 }
 
 @Composable
-private fun NumberedTrack(index:Int,song:Song,current:Boolean,playing:Boolean,play:()->Unit) {
+private fun NumberedTrack(index:Int,numberWidth:Dp,song:Song,current:Boolean,playing:Boolean,play:()->Unit) {
     Row(Modifier.padding(horizontal=12.dp).fillMaxWidth().clip(RoundedCornerShape(15.dp))
         .background(if(current) panel else Color.Transparent).clickable(onClick=play)
         .padding(horizontal=10.dp).heightIn(min=56.dp),verticalAlignment=Alignment.CenterVertically) {
-        Box(Modifier.width(35.dp)) {
+        Box(Modifier.width(numberWidth)) {
             if(current) Equalizer(playing) else Label((index+1).toString().padStart(2,'0'),14,false,quiet)
         }
-        Label(song.name,16,true,if(current) accent else cream,2,Modifier.weight(1f).padding(vertical=9.dp))
+        Label(song.name,16,true,if(current) accent else cream,Int.MAX_VALUE,Modifier.weight(1f).padding(vertical=9.dp))
         Spacer(Modifier.width(12.dp))
         Label(song.time,14,false,if(current) accent else quiet)
     }
@@ -83,7 +89,7 @@ private fun NumberedTrack(index:Int,song:Song,current:Boolean,playing:Boolean,pl
 
 @Composable
 private fun RelatedAlbum(a:Album,open:(Album)->Unit) {
-    Column(Modifier.width(140.dp).clip(RoundedCornerShape(16.dp)).clickable { open(a) }) {
+    Column(Modifier.width(140.dp).clip(RoundedCornerShape(16.dp)).albumClick { open(a) }) {
         Cover(a,Modifier.size(140.dp))
         Spacer(Modifier.height(9.dp))
         Label(a.name,15,lines=3)
@@ -102,6 +108,7 @@ fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, current:Song?,
     val others=details?.related.orEmpty()
     val active=current?.album?.url==album.url
     val length=remember(songs) { songs.sumOf { it.seconds() ?: 0 } }
+    val numberWidth = numberColumnWidth(songs.size,14)
     val tint=accent
     val scrolled by remember(screen) { derivedStateOf { screen.list.firstVisibleItemIndex>0 } }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
@@ -111,7 +118,8 @@ fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, current:Song?,
             Spacer(Modifier.width(48.dp))
             Text(if(scrolled) album.name else stringResource(R.string.album),
                 modifier=Modifier.weight(1f),fontFamily=typeface,fontWeight=FontWeight.Black,
-                fontSize=14.sp,maxLines=1,textAlign=TextAlign.Center,color=if(scrolled) cream else accent)
+                fontSize=14.sp,maxLines=if(scrolled) 2 else 1,overflow=TextOverflow.Ellipsis,
+                textAlign=TextAlign.Center,color=if(scrolled) cream else accent)
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (refreshing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 else if (songs.isNotEmpty()) {
@@ -144,15 +152,16 @@ fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, current:Song?,
                         fontSize=23.sp,lineHeight=27.sp,textAlign=TextAlign.Center)
                     Spacer(Modifier.height(6.dp))
                     val info=listOfNotNull(details?.year?.takeIf { it.isNotBlank() },
-                        if(songs.isNotEmpty()) stringResource(R.string.track_count,songs.size) else null,
+                        if(songs.isNotEmpty()) trackCount(songs.size) else null,
                         if(length>0) stringResource(R.string.minutes,(length+30)/60) else null)
-                    Label(info.joinToString("   ·   "),14,false,quiet)
+                    Label(info.joinToString("  ·  "),14,false,quiet,lines=3)
                     Row(Modifier.padding(vertical=16.dp),verticalAlignment=Alignment.CenterVertically,
                         horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         val isPlaying=active && playing
-                        Button(onClick={
+                        val presses = remember { MutableInteractionSource() }
+                        Button(interactionSource=presses,onClick={
                             if(active) toggle() else start(songs)
-                        },enabled=songs.isNotEmpty(),modifier=Modifier.weight(1f).height(48.dp)) {
+                        },enabled=songs.isNotEmpty(),modifier=Modifier.weight(1f).heightIn(min=48.dp).pressScale(presses)) {
                             Icon(if(isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,null)
                             Spacer(Modifier.width(6.dp))
                             Label(if(isPlaying) "Pause" else stringResource(R.string.play),16,color=bg)
@@ -164,12 +173,15 @@ fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, current:Song?,
                 }
             }
             if(others.isNotEmpty()) item("sections") {
-                Row(Modifier.fillMaxWidth().padding(start=18.dp,end=18.dp,bottom=9.dp)) {
+                Row(Modifier.fillMaxWidth().padding(start=18.dp,end=18.dp,bottom=9.dp).height(IntrinsicSize.Min)) {
                     listOf(R.string.tracks,R.string.related).forEachIndexed { index,id ->
                         val selected=screen.recommendations==(index==1)
-                        Column(Modifier.weight(1f).clickable { screen.recommendations=index==1 },
+                        Column(Modifier.weight(1f).fillMaxHeight().clickable { screen.recommendations=index==1 },
                             horizontalAlignment=Alignment.CenterHorizontally) {
-                            Label(stringResource(id),16,color=if(selected) accent else quiet,mod=Modifier.padding(vertical=10.dp))
+                            Box(Modifier.weight(1f).padding(vertical=10.dp),contentAlignment=Alignment.Center) {
+                                Text(stringResource(id), fontSize=16.sp, lineHeight=20.sp, fontFamily=typeface,
+                                    fontWeight=titleWeight, textAlign=TextAlign.Center, color=if(selected) accent else quiet)
+                            }
                             HorizontalDivider(thickness=2.dp,color=if(selected) accent else panel)
                         }
                     }
@@ -180,7 +192,7 @@ fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, current:Song?,
                     Row(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=10.dp),
                         horizontalArrangement=Arrangement.spacedBy(16.dp)) {
                         pair.forEach { a ->
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { open(a) }) {
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).albumClick { open(a) }) {
                                 Cover(a,Modifier.fillMaxWidth().aspectRatio(1f))
                                 Label(a.name,15,lines=3,mod=Modifier.padding(top=8.dp))
                             }
@@ -190,7 +202,7 @@ fun AlbumPage(screen:AlbumScreen, details:AlbumDetails?, current:Song?,
                 }
             } else {
                 itemsIndexed(songs) { i,s ->
-                    NumberedTrack(i,s,current?.url==s.url,playing) { play(songs,i) }
+                    NumberedTrack(i,numberWidth,s,current?.url==s.url,playing) { play(songs,i) }
                 }
                 if(others.isNotEmpty()) item("related") {
                     Heading(stringResource(R.string.related_title))

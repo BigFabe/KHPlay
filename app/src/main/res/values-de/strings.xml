@@ -46,7 +46,11 @@
     <string name="load_likes">Favoriten laden</string>
     <string name="retry">Erneut versuchen</string>
     <string name="connection_error">Verbindung fehlgeschlagen · Erneut suchen</string>
-    <string name="confirm_access">Bitte bestätige den Zugriff bei KHInsider.</string>
+    <string name="confirm_access">Zugriff bei KHInsider bestätigen</string>
+    <plurals name="search_short">
+        <item quantity="one">Ab %1$d Zeichen sucht KHPlay automatisch. Tippe auf die Lupe, um jetzt zu suchen.</item>
+        <item quantity="other">Ab %1$d Zeichen sucht KHPlay automatisch. Tippe auf die Lupe, um jetzt zu suchen.</item>
+    </plurals>
     <string name="random">Zufälligen Titel spielen</string>
     <string name="mix">Mix</string>
     <string name="mix_play">Mix mit „%1$s“ starten</string>

@@ -6,6 +6,12 @@ import android.annotation.SuppressLint
 import android.webkit.*
 import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -40,8 +46,17 @@ fun Lookup(url: String, catalogList: Boolean = false, background:Boolean=false, 
         return
     }
     if (!background && !verification && indicator) LinearProgressIndicator(Modifier.fillMaxWidth())
-    else if(verification) TextButton(onClick={showVerification=!showVerification}) {
-        Text(stringResource(if(showVerification) R.string.close else R.string.confirm_access))
+    else if (verification) {
+        Row(Modifier.fillMaxWidth().background(panel)
+            .clickable(role = Role.Button) { showVerification = !showVerification }
+            .heightIn(min = 52.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Rounded.VerifiedUser, null, tint = accent)
+            Label(stringResource(if (showVerification) R.string.close else R.string.confirm_access),
+                15, color = accent, lines = Int.MAX_VALUE, mod = Modifier.weight(1f))
+            Icon(if (showVerification) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                null, tint = accent)
+        }
     }
     key(url,attempt) {
         val modifier = if (verification && showVerification) Modifier.fillMaxWidth().height(420.dp)

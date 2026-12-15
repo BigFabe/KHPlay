@@ -1,45 +1,61 @@
-# KHPlay
+<p align="center">
+  <img src="docs/lake.gif" width="576" alt="KHPlay — a cat in headphones watches the northern lights from a snowy lakeside pier">
+</p>
 
-KHPlay ist ein inoffizieller Android-Player für Videospielmusik von [KHInsider](https://downloads.khinsider.com/). Auf der Startseite wechselt die animierte Landschaft mit Tageszeit, Jahreszeit und auf Wunsch dem Wetter vor Ort.
+<p align="center">
+  An unofficial Android player for video game soundtracks from <a href="https://downloads.khinsider.com/">KHInsider</a>.<br>
+  <a href="https://github.com/BigFabe/KHPlay/releases/latest"><strong>Download the latest APK</strong></a> · Android 8.0+ · <a href="README.de.md">Deutsch</a>
+</p>
 
-## Installation
+# Start listening
 
-Lade die signierte APK aus dem [aktuellen Release](https://github.com/BigFabe/KHPlay/releases/latest) und öffne sie auf einem Gerät mit Android 8.0 oder neuer. Die Datei mit der Endung `.sha256` enthält die Prüfsumme.
+Open the latest release, download the signed `.apk` under **Assets** and open it on your phone. The matching `.sha256` file contains its checksum. To switch from German to English, go to **Einstellungen → Sprache → English**.
 
-Die Debug-Version hat eine andere Signatur. Wer sie bereits nutzt, muss sie vor dem Wechsel zur Release-Version deinstallieren. Dabei gehen lokale Einstellungen, Anmeldungen und Hörverlauf verloren. Spätere Release-Versionen lassen sich direkt als Update installieren.
+Search for a game or soundtrack, browse new albums and two Top 100 charts, or follow the related albums on a soundtrack page.
 
-## Wetter am See
+- **Mix** shows the first track, its album and the track count. Tap the card to see the list. Play starts the track on the card, even with shuffle on.
+- **Recently played** keeps your last 50 distinct albums on this device. Tap a cover to open the album. The cover in the mini player takes you back to the current album, too.
+- **Playback** continues in the background with lock screen controls. Set a minimum duration to skip short jingles during autoplay and shuffle. You can still play them by hand.
+- **Audio** defaults to FLAC when available. Choose MP3 to use less data. KHPlay clears older audio as the cache fills up. It streams music and doesn't save downloads.
 
-Unter **Einstellungen → Wetter am See → Wettervorschau** kannst du Wetter, Jahreszeit und Tageszeit ausprobieren. Für die Polarlichter wähle „Klar“ oder „Frost“ und „Nacht“. Sie sind ein künstlerischer Effekt.
+You can sign in to KHInsider to sync favorite albums. KHInsider may ask you to confirm access in the in-app browser. For optional Last.fm scrobbling, enter your [API key and shared secret](https://www.last.fm/api/account/create) in Settings.
 
-Für das Wetter am eigenen Standort brauchst du [Breezy Weather](https://github.com/breezy-weather/breezy-weather). Richte dort den aktuellen Standort ein und aktiviere unter „Datenaustausch mit anderen Apps“ die Gadgetbridge-Freigabe für KHPlay. Aktualisiere das Wetter in Breezy Weather. KHPlay zeigt unter „Wetter am See“ den Stand der letzten Meldung an.
+# A year at the lake
 
-KHPlay bevorzugt den als aktuell markierten Ort und verwendet sonst den ersten übermittelten Ort. Bei älteren Breezy-Versionen solltest du den aktuellen Standort an die erste Stelle setzen. KHPlay speichert weder Ortsnamen noch Koordinaten und benötigt keine Standortberechtigung. Ohne Meldung oder nach drei Stunden ohne frische Daten richten sich die Szenen nach Kalender und Gerätezeit.
+![Spring blossoms at sunrise, a cat fishing in summer and a warm cabin on an autumn evening](docs/seasons.png)
 
-## Musik hören
+The lake follows your clock and the seasons. Try **Settings → Lakeside weather → Weather preview** to see rain hit the water, fog drift past the cabin or heat shimmer above the shore. Choose *Frost* and *Night* to watch the cat stargaze or curl up on the windowsill. The northern lights are part of the artwork.
 
-- Entdecke Neuerscheinungen, zwei Top-100-Listen und ähnliche Alben. Unter „Zuletzt gehört“ findest du die letzten 50 unterschiedlichen Alben. Ein Tipp auf ein Cover öffnet das Album. Der Verlauf bleibt auf dem Gerät.
-- Die Mixkarte zeigt den ersten Titel und das Album. Tippe auf die Karte für die Titelliste oder auf Play, um den Mix direkt zu starten.
-- Streame bevorzugt in FLAC oder wähle MP3. Der begrenzte Audio-Cache verwaltet sich automatisch. Die App hat keine Downloadfunktion.
-- Steuere die Musik im Hintergrund und auf dem Sperrbildschirm. Tippe im Miniplayer auf das Cover, um zum Album zu gelangen.
-- Stelle eine Mindestlänge für die automatische Wiedergabe und Shuffle ein. Kürzere Titel kannst du weiterhin manuell auswählen.
-- Melde dich optional bei KHInsider an, um deine Lieblingsalben zu synchronisieren. KHInsider kann eine Bestätigung im eingebetteten Browser verlangen.
-- Für optionales Scrobbling brauchst du einen [Last.fm-API-Schlüssel und das zugehörige Shared Secret](https://www.last.fm/api/account/create). Die Einrichtung findest du unter Einstellungen.
+## Use local weather
 
-Die App ist auf Deutsch und Englisch verfügbar. Inhalte und Verfügbarkeit hängen von KHInsider ab. Musik und Cover gehören den jeweiligen Rechteinhabern. Die Schriftart Nunito steht unter der [SIL Open Font License](app/src/main/assets/Nunito-OFL.txt).
+1. Set up your current location in [Breezy Weather](https://github.com/breezy-weather/breezy-weather).
+2. In Breezy Weather’s data sharing settings, enable Gadgetbridge sharing for KHPlay, then refresh the weather.
+3. Check **Lakeside weather** in KHPlay for the time of the latest update.
 
-## Entwicklung
+KHPlay uses the location marked as current, falling back to the first place Breezy Weather sends. On older versions, put your current location first. KHPlay needs no location permission and stores no place names or coordinates. Without a report, or when the last one is over three hours old, the scene follows the calendar and device clock.
 
-Für den Build werden JDK 21, das Android SDK mit Plattform 37 und die Build Tools 37.0.0 benötigt. Lege den SDK-Pfad mit `ANDROID_HOME` oder in `local.properties` fest.
+# Build and release
+
+Install JDK 21, Android SDK Platform 37 and Build Tools 37.0.0. Point `ANDROID_HOME` or `sdk.dir` in `local.properties` to the SDK.
 
 ```sh
 ./gradlew :app:test :app:lintRelease :app:assembleDebug
 ```
 
-Die Landschaften sind im Projekt enthalten. Mit Python und Pillow kannst du sie über `python3 tools/art.py` neu erzeugen.
+The artwork is checked in. To regenerate the lake and sprites, install Pillow and run [`python3 tools/art.py`](tools/art.py).
 
-## Releases
+> [!WARNING]
+> Debug and release APKs use different signing keys. Switching from debug to release requires uninstalling the debug app, which erases local settings, sign-ins and listening history. You can install subsequent releases as updates.
 
-Veröffentliche auf GitHub ein Release mit einem neuen Versions-Tag wie `v0.2.0`. Der [Workflow](.github/workflows/release.yml) testet und baut den getaggten Stand. Der Versionsname stammt aus dem Tag, der Android-Versionscode aus der fortlaufenden Workflow-Nummer plus eins. Ein separater Job signiert die APK, prüft das Zertifikat und lädt APK und SHA-256-Prüfsumme zum Release hoch.
+<details>
+<summary>Publishing a signed release</summary>
 
-Der Signaturjob verwendet die Actions-Secrets `ANDROID_KEYSTORE_BASE64` und `ANDROID_KEYSTORE_PASSWORD` mit dem Schlüsselalias `khplay`. Für eigene Builds mit einem anderen Schlüssel muss auch der erwartete Zertifikatsfingerabdruck im Workflow angepasst werden.
+Publish a GitHub release with a new tag such as `v0.2.1`. The [release workflow](.github/workflows/release.yml) tests and builds that revision. The tag supplies the version name. The Android version code is the workflow run number plus one.
+
+A separate job signs the APK, checks its certificate and attaches the APK and SHA-256 checksum. It reads the Actions secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` and uses the key alias `khplay`. If you sign your own builds with another key, update the expected certificate fingerprint in the workflow.
+
+</details>
+
+---
+
+Catalog availability depends on KHInsider. Music and cover art belong to their respective rights holders. Nunito is licensed under the [SIL Open Font License](app/src/main/assets/Nunito-OFL.txt).
